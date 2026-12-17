@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1478308701082971/x66h5c1d0pu1b4h36idy8zih/medstore-flutter-source.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1845277416723248/i2l4he6gq71e52jgkjo2lxoj/medstore-flutter-source-v2.zip"
           unzip -q source.zip
           ls medstore
       - name: Strip local maven mirror
