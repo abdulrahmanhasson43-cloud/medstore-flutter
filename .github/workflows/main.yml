@@ -1,0 +1,50 @@
+name: Build APKs
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download project source
+        run: |
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1478308701082971/x66h5c1d0pu1b4h36idy8zih/medstore-flutter-source.zip"
+          unzip -q source.zip
+          ls medstore
+      - name: Strip local maven mirror
+        run: |
+          sed -i '/local-maven/d' medstore/android/build.gradle.kts medstore/android/settings.gradle.kts
+          chmod +x medstore/android/gradlew || true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+        working-directory: medstore
+      - run: flutter build apk --release --flavor customer -t lib/main_customer.dart
+        working-directory: medstore
+      - run: flutter build apk --release --flavor owner -t lib/main_owner.dart
+        working-directory: medstore
+      - name: Collect APKs
+        run: |
+          mkdir -p dist
+          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v7.apk
+          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v7.apk
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medstore-apks-v7
+          path: dist/*.apk
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v7.0-${{ github.run_number }}
+          name: Medstore v7.0 build ${{ github.run_number }}
+          files: dist/*.apk
