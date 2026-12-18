@@ -9,9 +9,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      - name: Restore debug keystore
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: medstore-debug-keystore
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/4565942733622151/pyc8w8bphk5v68p6b7sejwc8/medstore-flutter-source-v3.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/4817898168433456/sbewcslozweeknabymrdeeg4/medstore-flutter-source-v4.zip"
           unzip -q source.zip
           ls medstore
       - name: Strip local maven mirror
