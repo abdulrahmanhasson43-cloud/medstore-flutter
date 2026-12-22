@@ -16,7 +16,7 @@ jobs:
           key: medstore-debug-keystore
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1732142848443499/nixem6opa76zjjtq883s795w/medstore-flutter-source-v6.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1878498039968340/f1h23piq8sipme7d57ysgpsy/medstore-flutter-source-v7.zip"
           unzip -q source.zip
           ls medstore
       - name: Strip local maven mirror
@@ -37,11 +37,14 @@ jobs:
         working-directory: medstore
       - run: flutter build apk --release --flavor owner -t lib/main_owner.dart
         working-directory: medstore
+      - run: flutter build apk --release --flavor platform -t lib/main_platform.dart
+        working-directory: medstore
       - name: Collect APKs
         run: |
           mkdir -p dist
           cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v7.apk
           cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v7.apk
+          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v11.apk
           ls -lh dist
       - uses: actions/upload-artifact@v4
         with:
