@@ -16,7 +16,7 @@ jobs:
           key: medstore-debug-keystore
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1878498039968340/f1h23piq8sipme7d57ysgpsy/medstore-flutter-source-v7.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1814695739594829/hyjqofbsvtx1qzf794akjsp0/medstore-source-saas-v3.zip"
           unzip -q source.zip
           ls medstore
       - name: Strip local maven mirror
