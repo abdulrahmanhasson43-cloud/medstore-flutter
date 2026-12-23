@@ -30,7 +30,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - name: Validate cached debug keystore
         run: |
           if [ -f ~/.android/debug.keystore ] && ! keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null 2>&1; then
