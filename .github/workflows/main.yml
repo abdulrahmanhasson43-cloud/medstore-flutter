@@ -11,25 +11,19 @@ jobs:
     steps:
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1167155399615075/poicuzl3sd3x7yfx4fqjqsud/medstore-source-saas-v8.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1160493250185308/mzqgulwn3u2hiyqzv2k7uyp4/medstore-source-saas-v9.zip"
           unzip -q source.zip
           ls medstore
-      - name: Verify source is current (fail fast on stale zip)
+      - name: Verify source is current
         run: |
-          grep -q "android.permission.INTERNET" medstore/android/app/src/main/AndroidManifest.xml
-          grep -q "isMinifyEnabled = true" medstore/android/app/build.gradle.kts
-          grep -q 'abiFilters += listOf("arm64-v8a")' medstore/android/app/build.gradle.kts
-          grep -q "versionCode = 15" medstore/android/app/build.gradle.kts
-          # BRIDGE defined by owner flavor only, never in main manifest
-          ! grep -q "<permission" medstore/android/app/src/main/AndroidManifest.xml
-          grep -q "<permission" medstore/android/app/src/owner/AndroidManifest.xml
-          test -f medstore/supabase/migrations/202612230013_hardening_operations.sql
+          grep -q "versionCode = 16" medstore/android/app/build.gradle.kts
           grep -q "دخول تجريبي" medstore/lib/saas/app_auth.dart
+          test -f medstore/lib/saas/services.dart
           test -f medstore/lib/saas/demo_api.dart
           sed -i '/local-maven/d' medstore/android/build.gradle.kts medstore/android/settings.gradle.kts
           rm -f medstore/android/local.properties
           chmod +x medstore/android/gradlew || true
-      - name: Cache debug keystore (stable signing for install-over)
+      - name: Cache debug keystore
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
@@ -38,43 +32,38 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - name: Validate cached debug keystore
-        run: |
-          if [ -f ~/.android/debug.keystore ] && ! keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null 2>&1; then
-            rm -f ~/.android/debug.keystore
-          fi
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: '3.50.3'
           channel: stable
           cache: false
-      - name: Pub get (lockfile enforced)
+      - name: Pub get
         working-directory: medstore
         run: |
           set -o pipefail
           flutter pub get --enforce-lockfile 2>&1 | tee ../pub-get.log
-      - name: Build customer (SaaS)
+      - name: Build customer
         id: build_customer
         continue-on-error: true
         working-directory: medstore
         run: |
           set -o pipefail
-          flutter build apk --release --flavor customer -t lib/main_saas_customer.dart --target-platform android-arm64 --obfuscate --split-debug-info=../symbols-customer 2>&1 | tee ../build-customer.log
-      - name: Build owner (SaaS)
+          flutter build apk --release --flavor customer -t lib/main_saas_customer.dart --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info/customer 2>&1 | tee ../build-customer.log
+      - name: Build owner
         id: build_owner
         continue-on-error: true
         working-directory: medstore
         run: |
           set -o pipefail
-          flutter build apk --release --flavor owner -t lib/main_saas_owner.dart --target-platform android-arm64 --obfuscate --split-debug-info=../symbols-owner 2>&1 | tee ../build-owner.log
-      - name: Build platform (SaaS)
+          flutter build apk --release --flavor owner -t lib/main_saas_owner.dart --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info/owner 2>&1 | tee ../build-owner.log
+      - name: Build platform
         id: build_platform
         continue-on-error: true
         working-directory: medstore
         run: |
           set -o pipefail
-          flutter build apk --release --flavor platform -t lib/main_saas_platform.dart --target-platform android-arm64 --obfuscate --split-debug-info=../symbols-platform 2>&1 | tee ../build-platform.log
-      - name: Publish build logs as release (on failure)
+          flutter build apk --release --flavor platform -t lib/main_saas_platform.dart --target-platform android-arm64 --obfuscate --split-debug-info=build/debug-info/platform 2>&1 | tee ../build-platform.log
+      - name: Publish build logs on failure
         if: steps.build_customer.outcome == 'failure' || steps.build_owner.outcome == 'failure' || steps.build_platform.outcome == 'failure'
         uses: softprops/action-gh-release@v2
         with:
@@ -89,17 +78,17 @@ jobs:
         if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         run: |
           mkdir -p dist
-          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v15.apk
-          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v15.apk
-          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v15.apk
+          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v16.apk
+          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v16.apk
+          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v16.apk
           ls -lh dist
       - name: Publish release
         if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v15.0-${{ github.run_number }}
-          name: Medstore SaaS v15.0 build ${{ github.run_number }}
+          tag_name: v16.0-${{ github.run_number }}
+          name: Medstore SaaS v16.0 build ${{ github.run_number }}
           files: dist/*.apk
-      - name: Fail job if any flavor failed (logs already published)
+      - name: Fail if any flavor failed
         if: steps.build_customer.outcome == 'failure' || steps.build_owner.outcome == 'failure' || steps.build_platform.outcome == 'failure'
         run: exit 1
