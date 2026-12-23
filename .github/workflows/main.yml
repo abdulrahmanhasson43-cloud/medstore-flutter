@@ -11,7 +11,7 @@ jobs:
     steps:
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1175044638238860/0wjvc8xdnn5rc8dlhgaldk0a/medstore-source-saas-v7.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1167155399615075/poicuzl3sd3x7yfx4fqjqsud/medstore-source-saas-v8.zip"
           unzip -q source.zip
           ls medstore
       - name: Verify source is current (fail fast on stale zip)
@@ -19,11 +19,13 @@ jobs:
           grep -q "android.permission.INTERNET" medstore/android/app/src/main/AndroidManifest.xml
           grep -q "isMinifyEnabled = true" medstore/android/app/build.gradle.kts
           grep -q 'abiFilters += listOf("arm64-v8a")' medstore/android/app/build.gradle.kts
-          grep -q "versionCode = 14" medstore/android/app/build.gradle.kts
+          grep -q "versionCode = 15" medstore/android/app/build.gradle.kts
           # BRIDGE defined by owner flavor only, never in main manifest
           ! grep -q "<permission" medstore/android/app/src/main/AndroidManifest.xml
           grep -q "<permission" medstore/android/app/src/owner/AndroidManifest.xml
           test -f medstore/supabase/migrations/202612230013_hardening_operations.sql
+          grep -q "دخول تجريبي" medstore/lib/saas/app_auth.dart
+          test -f medstore/lib/saas/demo_api.dart
           sed -i '/local-maven/d' medstore/android/build.gradle.kts medstore/android/settings.gradle.kts
           rm -f medstore/android/local.properties
           chmod +x medstore/android/gradlew || true
@@ -87,16 +89,16 @@ jobs:
         if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         run: |
           mkdir -p dist
-          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v14.apk
-          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v14.apk
-          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v14.apk
+          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v15.apk
+          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v15.apk
+          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v15.apk
           ls -lh dist
       - name: Publish release
         if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v14.0-${{ github.run_number }}
-          name: Medstore SaaS v14.0 build ${{ github.run_number }}
+          tag_name: v15.0-${{ github.run_number }}
+          name: Medstore SaaS v15.0 build ${{ github.run_number }}
           files: dist/*.apk
       - name: Fail job if any flavor failed (logs already published)
         if: steps.build_customer.outcome == 'failure' || steps.build_owner.outcome == 'failure' || steps.build_platform.outcome == 'failure'
