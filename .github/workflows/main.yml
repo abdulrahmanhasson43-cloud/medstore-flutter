@@ -16,7 +16,7 @@ jobs:
           key: medstore-debug-keystore
       - name: Download project source
         run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1814695739594829/hyjqofbsvtx1qzf794akjsp0/medstore-source-saas-v3.zip"
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1184660664116687/gpxr7k4w3s3nzowt8xztsow6/medstore-source-saas-v4.zip"
           unzip -q source.zip
           ls medstore
       - name: Strip local maven mirror
@@ -33,12 +33,19 @@ jobs:
           cache: true
       - run: flutter pub get
         working-directory: medstore
-      - run: flutter build apk --release --flavor customer -t lib/main_customer.dart
+      - name: Build customer
         working-directory: medstore
-      - run: flutter build apk --release --flavor owner -t lib/main_owner.dart
+        run: flutter build apk --release --flavor customer -t lib/main_customer.dart 2>&1 | tee ../build-customer.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Build owner
         working-directory: medstore
-      - run: flutter build apk --release --flavor platform -t lib/main_platform.dart
+        run: flutter build apk --release --flavor owner -t lib/main_owner.dart 2>&1 | tee ../build-owner.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Build platform
         working-directory: medstore
+        run: flutter build apk --release --flavor platform -t lib/main_platform.dart 2>&1 | tee ../build-platform.log; test ${PIPESTATUS[0]} -eq 0
+      - name: Show error log
+        if: failure()
+        run: |
+          for f in build-*.log; do echo "::group::$f"; tail -80 "$f"; echo "::endgroup::"; done
       - name: Collect APKs
         run: |
           mkdir -p dist
