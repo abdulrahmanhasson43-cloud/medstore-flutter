@@ -9,61 +9,90 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Restore debug keystore
+      - name: Download project source
+        run: |
+          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1187825060503869/xmf4nq0td43555vgghslxdb0/medstore-source-saas-v6.zip"
+          unzip -q source.zip
+          ls medstore
+      - name: Verify source is current (fail fast on stale zip)
+        run: |
+          grep -q "android.permission.INTERNET" medstore/android/app/src/main/AndroidManifest.xml
+          grep -q "isMinifyEnabled = false" medstore/android/app/build.gradle.kts
+          test -f medstore/supabase/migrations/202612230013_hardening_operations.sql
+          sed -i '/local-maven/d' medstore/android/build.gradle.kts medstore/android/settings.gradle.kts
+          rm -f medstore/android/local.properties
+          chmod +x medstore/android/gradlew || true
+      - name: Cache debug keystore (stable signing for install-over)
         uses: actions/cache@v4
         with:
           path: ~/.android/debug.keystore
           key: medstore-debug-keystore
-      - name: Download project source
-        run: |
-          curl -L -o source.zip "https://muse.ai/files/1415532581650570/1184660664116687/gpxr7k4w3s3nzowt8xztsow6/medstore-source-saas-v4.zip"
-          unzip -q source.zip
-          ls medstore
-      - name: Strip local maven mirror
-        run: |
-          sed -i '/local-maven/d' medstore/android/build.gradle.kts medstore/android/settings.gradle.kts
-          chmod +x medstore/android/gradlew || true
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+      - name: Validate cached debug keystore
+        run: |
+          if [ -f ~/.android/debug.keystore ] && ! keytool -list -keystore ~/.android/debug.keystore -storepass android > /dev/null 2>&1; then
+            rm -f ~/.android/debug.keystore
+          fi
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.3'
           channel: stable
-          cache: true
-      - run: flutter pub get
+          cache: false
+      - name: Pub get (lockfile enforced)
         working-directory: medstore
-      - name: Build customer
+        run: |
+          set -o pipefail
+          flutter pub get --enforce-lockfile 2>&1 | tee ../pub-get.log
+      - name: Build customer (SaaS)
+        id: build_customer
+        continue-on-error: true
         working-directory: medstore
-        run: flutter build apk --release --flavor customer -t lib/main_customer.dart > ../build-customer.log 2>&1; echo $? > ../build-customer.code; tail -50 ../build-customer.log
-      - name: Publish build log
+        run: |
+          set -o pipefail
+          flutter build apk --release --flavor customer -t lib/main_saas_customer.dart 2>&1 | tee ../build-customer.log
+      - name: Build owner (SaaS)
+        id: build_owner
+        continue-on-error: true
+        working-directory: medstore
+        run: |
+          set -o pipefail
+          flutter build apk --release --flavor owner -t lib/main_saas_owner.dart 2>&1 | tee ../build-owner.log
+      - name: Build platform (SaaS)
+        id: build_platform
+        continue-on-error: true
+        working-directory: medstore
+        run: |
+          set -o pipefail
+          flutter build apk --release --flavor platform -t lib/main_saas_platform.dart 2>&1 | tee ../build-platform.log
+      - name: Publish build logs as release (on failure)
+        if: steps.build_customer.outcome == 'failure' || steps.build_owner.outcome == 'failure' || steps.build_platform.outcome == 'failure'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-log-${{ github.run_number }}
-          name: Build log ${{ github.run_number }}
-          files: build-customer.log
-      - name: Fail if build failed
-        run: test "$(cat build-customer.code)" = "0"
-      - name: Build owner
-        working-directory: medstore
-        run: flutter build apk --release --flavor owner -t lib/main_owner.dart
-      - name: Build platform
-        working-directory: medstore
-        run: flutter build apk --release --flavor platform -t lib/main_platform.dart
+          name: Build log ${{ github.run_number }} (failed)
+          files: |
+            pub-get.log
+            build-customer.log
+            build-owner.log
+            build-platform.log
       - name: Collect APKs
+        if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         run: |
           mkdir -p dist
-          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v7.apk
-          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v7.apk
-          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v11.apk
+          cp medstore/build/app/outputs/flutter-apk/app-customer-release.apk dist/medstore-customer-v12.apk
+          cp medstore/build/app/outputs/flutter-apk/app-owner-release.apk dist/medstore-owner-v12.apk
+          cp medstore/build/app/outputs/flutter-apk/app-platform-release.apk dist/vuno-platform-v12.apk
           ls -lh dist
-      - uses: actions/upload-artifact@v4
-        with:
-          name: medstore-apks-v7
-          path: dist/*.apk
       - name: Publish release
+        if: steps.build_customer.outcome == 'success' && steps.build_owner.outcome == 'success' && steps.build_platform.outcome == 'success'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v7.0-${{ github.run_number }}
-          name: Medstore v7.0 build ${{ github.run_number }}
+          tag_name: v12.0-${{ github.run_number }}
+          name: Medstore SaaS v12.0 build ${{ github.run_number }}
           files: dist/*.apk
+      - name: Fail job if any flavor failed (logs already published)
+        if: steps.build_customer.outcome == 'failure' || steps.build_owner.outcome == 'failure' || steps.build_platform.outcome == 'failure'
+        run: exit 1
