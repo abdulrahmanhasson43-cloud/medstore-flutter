@@ -35,17 +35,21 @@ jobs:
         working-directory: medstore
       - name: Build customer
         working-directory: medstore
-        run: flutter build apk --release --flavor customer -t lib/main_customer.dart 2>&1 | tee ../build-customer.log; test ${PIPESTATUS[0]} -eq 0
+        run: flutter build apk --release --flavor customer -t lib/main_customer.dart > ../build-customer.log 2>&1; echo $? > ../build-customer.code; tail -50 ../build-customer.log
+      - name: Publish build log
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-log-${{ github.run_number }}
+          name: Build log ${{ github.run_number }}
+          files: build-customer.log
+      - name: Fail if build failed
+        run: test "$(cat build-customer.code)" = "0"
       - name: Build owner
         working-directory: medstore
-        run: flutter build apk --release --flavor owner -t lib/main_owner.dart 2>&1 | tee ../build-owner.log; test ${PIPESTATUS[0]} -eq 0
+        run: flutter build apk --release --flavor owner -t lib/main_owner.dart
       - name: Build platform
         working-directory: medstore
-        run: flutter build apk --release --flavor platform -t lib/main_platform.dart 2>&1 | tee ../build-platform.log; test ${PIPESTATUS[0]} -eq 0
-      - name: Show error log
-        if: failure()
-        run: |
-          for f in build-*.log; do echo "::group::$f"; tail -80 "$f"; echo "::endgroup::"; done
+        run: flutter build apk --release --flavor platform -t lib/main_platform.dart
       - name: Collect APKs
         run: |
           mkdir -p dist
