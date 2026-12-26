@@ -152,40 +152,152 @@ class TodayScreen extends StatelessWidget {
         ]),
       );
 
-  Widget _budgetCard(Dashboard d, {bool compact = false}) => Container(
-        padding: EdgeInsets.all(compact ? 13 : 18),
-        decoration: BoxDecoration(
-            color: T.panel, borderRadius: BorderRadius.circular(34)),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(34),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 24),
-              child: Text(c.t('Week', 'الأسبوع'),
-                  textDirection: c.ar ? TextDirection.rtl : TextDirection.ltr,
-                  textAlign: TextAlign.start,
-                  style: T.s(17, FontWeight.w800, Colors.white)),
+  /// Week, divided differently (measured spec in WEEK-SPEC.md): the old
+  /// full-width 276-tall stacked-bar box dominated the screen with dead
+  /// tracks. Now: header + week total, three oval summary pills with the
+  /// amounts, then a compact 7-day strip of mini bars. Height 196 mobile.
+  Widget _budgetCard(Dashboard d, {bool compact = false}) {
+    final paid = d.week.fold(0, (a, x) => a + x.cash);
+    final credit = d.week.fold(0, (a, x) => a + x.credit);
+    final exp = d.week.fold(0, (a, x) => a + x.expenses);
+    final maxTotal = d.week.map((x) => x.total).fold(1, (a, b) => a > b ? a : b);
+    final today = DateTime.now();
+    const en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const ar = ['اثن', 'ثلا', 'أرب', 'خمي', 'جمع', 'سبت', 'أحد'];
+    Widget pill(String label, int amount, Color color) => Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
+                color: T.cardDark, borderRadius: BorderRadius.circular(999)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Container(
+                    width: 8,
+                    height: 8,
+                    decoration:
+                        BoxDecoration(color: color, shape: BoxShape.circle)),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.s(11, FontWeight.w600, T.greyText)),
+                ),
+              ]),
+              const SizedBox(height: 3),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(egp(amount),
+                    maxLines: 1, style: T.s(14.5, FontWeight.w800, color)),
+              ),
+            ]),
+          ),
+        );
+    return Container(
+      padding: EdgeInsets.all(compact ? 14 : 18),
+      decoration: BoxDecoration(
+          color: T.panel, borderRadius: BorderRadius.circular(34)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Padding(
+            padding: const EdgeInsetsDirectional.only(start: 10),
+            child: Text(c.t('Week', 'الأسبوع'),
+                style: T.s(16, FontWeight.w800, Colors.white)),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+                border: Border.all(color: Colors.white24),
+                borderRadius: BorderRadius.circular(999)),
+            child: Text(egp(paid + credit),
+                style: T.s(12, FontWeight.w700, Colors.white)),
+          ),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          pill(c.t('Paid', 'مدفوع'), paid, T.mint),
+          const SizedBox(width: 8),
+          pill(c.t('Credit', 'آجل'), credit, T.yellow),
+          const SizedBox(width: 8),
+          pill(c.t('Expenses', 'مصروفات'), exp, T.pink),
+        ]),
+        const SizedBox(height: 14),
+        Expanded(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: const Duration(milliseconds: 800),
+            curve: Curves.easeOutCubic,
+            builder: (context, grow, _) => Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final day in d.week)
+                  Expanded(
+                    child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            height: 44,
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: _miniBar(day, maxTotal, grow),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            (c.ar ? ar : en)[day.day.weekday - 1],
+                            maxLines: 1,
+                            style: T.s(
+                                10.5,
+                                _isToday(day.day, today)
+                                    ? FontWeight.w800
+                                    : FontWeight.w500,
+                                _isToday(day.day, today)
+                                    ? T.yellow
+                                    : T.greyText),
+                          ),
+                        ]),
+                  ),
+              ],
             ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(c.t('paid / credit / expenses', 'مدفوع / آجل / مصروفات'),
-                  style: T.s(12, FontWeight.w500, T.greyText),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis),
-            ),
-          ]),
-          const SizedBox(height: 12),
-          Expanded(child: StackedBars(days: d.week, compact: compact)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 18, runSpacing: 6, children: [
-            LegendDot(T.mint, c.t('Paid', 'مدفوع')),
-            LegendDot(T.yellow, c.t('Credit', 'آجل')),
-            LegendDot(T.pink, c.t('Expenses', 'مصروفات')),
-          ]),
-          ]),
+          ),
         ),
+      ]),
+    );
+  }
+
+  bool _isToday(DateTime d, DateTime t) =>
+      d.year == t.year && d.month == t.month && d.day == t.day;
+
+  Widget _miniBar(DayBar day, int maxTotal, double grow) {
+    if (day.total == 0) {
+      return Container(
+        width: 16,
+        height: 6,
+        decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .14),
+            borderRadius: BorderRadius.circular(999)),
       );
+    }
+    final h = (44 * day.total / maxTotal * grow).clamp(8.0, 44.0);
+    final parts = <(int, Color)>[
+      if (day.expenses > 0) (day.expenses, T.pink),
+      if (day.credit > 0) (day.credit, T.yellow),
+      if (day.cash > 0) (day.cash, T.mint),
+    ];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: SizedBox(
+        width: 16,
+        height: h,
+        child: Column(children: [
+          for (final (v, color) in parts)
+            Expanded(flex: v, child: Container(color: color)),
+        ]),
+      ),
+    );
+  }
 
   Widget _lastSales(Dashboard d) => Container(
         padding: const EdgeInsets.all(18),
@@ -415,7 +527,7 @@ class TodayScreen extends StatelessWidget {
         const SizedBox(height: 12),
         RiseIn(
             index: 3,
-            child: SizedBox(height: 276, child: _budgetCard(d, compact: true))),
+            child: SizedBox(height: 196, child: _budgetCard(d, compact: true))),
         const SizedBox(height: 14),
         RiseIn(
           index: 4,
