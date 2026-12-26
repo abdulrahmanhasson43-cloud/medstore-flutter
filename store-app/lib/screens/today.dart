@@ -168,7 +168,18 @@ class TodayScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
-                color: T.cardDark, borderRadius: BorderRadius.circular(999)),
+                gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF232939), T.cardDark]),
+                border: Border.all(color: Colors.white.withValues(alpha: .07)),
+                boxShadow: [
+                  BoxShadow(
+                      color: Colors.black.withValues(alpha: .45),
+                      blurRadius: 10,
+                      offset: const Offset(0, 5)),
+                ],
+                borderRadius: BorderRadius.circular(999)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Container(
@@ -286,17 +297,64 @@ class TodayScreen extends StatelessWidget {
       if (day.credit > 0) (day.credit, T.yellow),
       if (day.cash > 0) (day.cash, T.mint),
     ];
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(999),
-      child: SizedBox(
-        width: 16,
-        height: h,
-        child: Column(children: [
-          for (final (v, color) in parts)
-            Expanded(flex: v, child: Container(color: color)),
-        ]),
+    // 3D depth: a darker side face peeking behind the bar + soft shadow,
+    // so each mini bar reads as a rounded solid, not a flat stripe.
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        left: 4,
+        top: 3,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            width: 16,
+            height: h,
+            child: Column(children: [
+              for (final (v, color) in parts)
+                Expanded(
+                    flex: v,
+                    child: Container(
+                        color: Color.lerp(color, Colors.black, .45))),
+            ]),
+          ),
+        ),
       ),
-    );
+      Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(999),
+          boxShadow: [
+            BoxShadow(
+                color: Colors.black.withValues(alpha: .4),
+                blurRadius: 6,
+                offset: const Offset(0, 4)),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(999),
+          child: SizedBox(
+            width: 16,
+            height: h,
+            child: Column(children: [
+              for (final (v, color) in parts)
+                Expanded(
+                    flex: v,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [
+                            Color.lerp(color, Colors.white, .28)!,
+                            color,
+                            Color.lerp(color, Colors.black, .18)!,
+                          ],
+                        ),
+                      ),
+                    )),
+            ]),
+          ),
+        ),
+      ),
+    ]);
   }
 
   Widget _lastSales(Dashboard d) => Container(
@@ -527,7 +585,7 @@ class TodayScreen extends StatelessWidget {
         const SizedBox(height: 12),
         RiseIn(
             index: 3,
-            child: SizedBox(height: 196, child: _budgetCard(d, compact: true))),
+            child: SizedBox(height: 202, child: _budgetCard(d, compact: true))),
         const SizedBox(height: 14),
         RiseIn(
           index: 4,
