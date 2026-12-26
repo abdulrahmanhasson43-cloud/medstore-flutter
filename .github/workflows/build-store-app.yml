@@ -1,0 +1,76 @@
+name: Build Store App APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'store-app/**'
+      - '.github/workflows/build-store-app.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: store-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Restore binary assets (font, icons, gradle wrapper)
+        run: |
+          find ci-assets -name '*.b64' | while read -r f; do
+            out="${f#ci-assets/}"
+            out="${out%.b64}"
+            mkdir -p "$(dirname "$out")"
+            base64 -d "$f" > "$out"
+          done
+          mkdir -p assets/fonts
+          [ -f assets/fonts/Manrope-Regular.ttf ] || curl -fsSL -o assets/fonts/Manrope-Regular.ttf https://github.com/google/fonts/raw/main/ofl/manrope/Manrope%5Bwght%5D.ttf
+          ls -lh assets/fonts/ android/gradle/wrapper/
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Dependencies
+        run: flutter pub get
+
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test test/store_test.dart
+
+      - name: Build release APK (arm64)
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk dist/store-app-v1.apk
+          ls -lh dist/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-app-v1-apk
+          path: store-app/dist/store-app-v1.apk
+          retention-days: 30
+
+      - name: Publish APK as release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "store-app-apk-${{ github.run_number }}" store-app/dist/store-app-v1.apk \
+            --title "Store app APK build ${{ github.run_number }}" \
+            --notes "Release APK (arm64) for Redmi 13C trial. English main version, Monex design."
