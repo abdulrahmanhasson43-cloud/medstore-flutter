@@ -701,7 +701,7 @@ class StoreDb {
       ..sort((a, b) => a.stockRatio.compareTo(b.stockRatio));
 
     final week = <DayBar>[];
-    for (var i = 4; i >= 0; i--) {
+    for (var i = 6; i >= 0; i--) {
       final d = DateTime(now.year, now.month, now.day - i);
       final from = d.millisecondsSinceEpoch;
       final to = d.add(const Duration(days: 1)).millisecondsSinceEpoch;

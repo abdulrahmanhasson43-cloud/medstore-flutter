@@ -260,97 +260,134 @@ class _HatchPainter extends CustomPainter {
   bool shouldRepaint(covariant _HatchPainter old) => old.progress != progress;
 }
 
-/// Stacked rounded bars (Budget chart) from real day data.
+/// Week chart: seven connected stacked columns on a faint track, linear
+/// scale, distinct colours (paid mint, credit yellow, expenses pink).
+/// Segments touch each other — nothing floats — and the day labels sit
+/// directly under their own column in the active language.
 class StackedBars extends StatelessWidget {
   final List<DayBar> days;
   final bool compact;
   const StackedBars({super.key, required this.days, this.compact = false});
+
+  static const _en = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  static const _ar = ['إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت', 'أحد'];
+
   @override
   Widget build(BuildContext context) {
     final maxTotal = days.map((d) => d.total).fold(1, math.max);
-    const labels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final today = DateTime.now();
+    bool isToday(DateTime d) =>
+        d.year == today.year && d.month == today.month && d.day == today.day;
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
-      duration: const Duration(milliseconds: 950),
+      duration: const Duration(milliseconds: 900),
       curve: Curves.easeOutCubic,
-      builder: (context, grow, _) => Column(children: [
-      Expanded(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
+      builder: (context, grow, _) => LayoutBuilder(builder: (context, box) {
+        const labelH = 20.0;
+        final chartH = math.max(60.0, box.maxHeight - labelH - 6);
+        final barW = compact ? 30.0 : 42.0;
+        return Column(children: [
+          SizedBox(
+            height: chartH,
+            child: Stack(children: [
+              // Faint gridlines so heights read against a scale.
+              for (final f in const [0.0, 0.5, 1.0])
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: chartH * f,
+                  child: Container(
+                      height: 1,
+                      color: Colors.white.withValues(alpha: f == 0 ? .18 : .07)),
+                ),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (var i = 0; i < days.length; i++)
+                    Expanded(child: _column(days[i], i, maxTotal, chartH, barW,
+                        grow, isToday(days[i].day))),
+                ],
+              ),
+            ]),
+          ),
+          const SizedBox(height: 6),
+          Row(children: [
             for (final d in days)
               Expanded(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: compact ? 6 : 22),
-                  child: LayoutBuilder(builder: (context, c) {
-                    final h = (c.maxHeight - 12) *
-                        math.sqrt(d.total / maxTotal) *
-                        grow;
-                    Widget seg(int v, Color color, {bool hatch = false}) {
-                      final sh = d.total == 0 ? 0.0 : h * v / d.total;
-                      if (sh < 4) return const SizedBox.shrink();
-                      return Container(
-                        height: sh,
-                        margin: const EdgeInsets.only(top: 3),
-                        decoration: BoxDecoration(
-                            color: color,
-                            borderRadius: BorderRadius.circular(9)),
-                        child: hatch
-                            ? CustomPaint(painter: _SegHatch())
-                            : null,
-                      );
-                    }
-
-                    return Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        seg(d.expenses, T.mint),
-                        seg(d.credit, const Color(0xFFC7D2E0), hatch: true),
-                        seg(d.cash, T.mintPale),
-                        if (d.total == 0)
-                          Container(
-                              height: 8,
-                              decoration: BoxDecoration(
-                                  color: T.cardDark,
-                                  borderRadius: BorderRadius.circular(9))),
-                      ],
-                    );
-                  }),
+                child: Text(
+                  (T.arabic ? _ar : _en)[d.day.weekday - 1],
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: T.s(
+                      compact ? 10.5 : 11.5,
+                      isToday(d.day) ? FontWeight.w800 : FontWeight.w500,
+                      isToday(d.day) ? T.yellow : T.greyText),
                 ),
               ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 8),
-      Row(children: [
-        for (final d in days)
-          Expanded(
-            child: Text(
-                compact
-                    ? labels[d.day.weekday - 1]
-                    : '${d.day.day}/${d.day.month}',
-                textAlign: TextAlign.center,
-                style: T.s(11, FontWeight.w500, T.greyText)),
-          ),
-      ]),
-      ]),
+          ]),
+        ]);
+      }),
     );
   }
-}
 
-class _SegHatch extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFF8FA3BC)
-      ..strokeWidth = 1.4;
-    for (double x = 2; x < size.width; x += 5) {
-      canvas.drawLine(Offset(x, 2), Offset(x, size.height - 2), paint);
+  Widget _column(DayBar d, int index, int maxTotal, double chartH,
+      double barW, double grow, bool today) {
+    // Gentle per-day stagger, then a true linear height.
+    final t = ((grow - index * 0.045) / (1 - index * 0.045)).clamp(0.0, 1.0);
+    final barH = d.total == 0 ? 0.0 : chartH * (d.total / maxTotal) * t;
+    final parts = <(int, Color)>[
+      if (d.cash > 0) (d.cash, T.mint),
+      if (d.credit > 0) (d.credit, T.yellow),
+      if (d.expenses > 0) (d.expenses, T.pink),
+    ];
+    // Segment heights sum exactly to barH (2px seams between parts);
+    // a tiny part keeps a 5px minimum taken from the largest part.
+    final heights = List<double>.filled(parts.length, 0);
+    if (parts.isNotEmpty && barH > 0) {
+      final seams = 2.0 * (parts.length - 1);
+      final avail = math.max(0.0, barH - seams);
+      for (var i = 0; i < parts.length; i++) {
+        heights[i] = math.max(5.0, avail * parts[i].$1 / d.total);
+      }
+      final over = heights.fold(0.0, (a, b) => a + b) - avail;
+      if (over > 0) {
+        var big = 0;
+        for (var i = 1; i < heights.length; i++) {
+          if (heights[i] > heights[big]) big = i;
+        }
+        heights[big] = math.max(5.0, heights[big] - over);
+      }
     }
+    return Center(
+      child: Container(
+        width: barW,
+        height: chartH,
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: today ? .07 : .04),
+          borderRadius: BorderRadius.circular(12),
+          border: today
+              ? Border.all(color: T.yellow.withValues(alpha: .35))
+              : null,
+        ),
+        child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
+          for (var i = parts.length - 1; i >= 0; i--) ...[
+            Container(
+              width: barW,
+              height: heights[i],
+              decoration: BoxDecoration(
+                color: parts[i].$2,
+                borderRadius: BorderRadius.vertical(
+                  top: Radius.circular(i == parts.length - 1 ? 11 : 3),
+                  bottom: Radius.circular(i == 0 ? 11 : 3),
+                ),
+              ),
+            ),
+            if (i > 0) const SizedBox(height: 2),
+          ],
+        ]),
+      ),
+    );
   }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class LegendDot extends StatelessWidget {

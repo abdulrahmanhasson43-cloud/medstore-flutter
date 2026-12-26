@@ -179,9 +179,9 @@ class TodayScreen extends StatelessWidget {
           Expanded(child: StackedBars(days: d.week, compact: compact)),
           const SizedBox(height: 10),
           Wrap(spacing: 18, runSpacing: 6, children: [
-            LegendDot(T.mintPale, c.t('Paid', 'مدفوع')),
-            LegendDot(const Color(0xFFC7D2E0), c.t('Credit', 'آجل')),
-            LegendDot(T.mint, c.t('Expenses', 'مصروفات')),
+            LegendDot(T.mint, c.t('Paid', 'مدفوع')),
+            LegendDot(T.yellow, c.t('Credit', 'آجل')),
+            LegendDot(T.pink, c.t('Expenses', 'مصروفات')),
           ]),
           ]),
         ),
@@ -415,7 +415,7 @@ class TodayScreen extends StatelessWidget {
         const SizedBox(height: 12),
         RiseIn(
             index: 3,
-            child: SizedBox(height: 258, child: _budgetCard(d, compact: true))),
+            child: SizedBox(height: 276, child: _budgetCard(d, compact: true))),
         const SizedBox(height: 14),
         RiseIn(
           index: 4,
