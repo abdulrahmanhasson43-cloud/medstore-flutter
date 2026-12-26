@@ -161,8 +161,10 @@ class TodayScreen extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Padding(
-              padding: const EdgeInsetsDirectional.only(start: 5),
+              padding: const EdgeInsetsDirectional.only(start: 24),
               child: Text(c.t('Week', 'الأسبوع'),
+                  textDirection: c.ar ? TextDirection.rtl : TextDirection.ltr,
+                  textAlign: TextAlign.start,
                   style: T.s(17, FontWeight.w800, Colors.white)),
             ),
             const SizedBox(width: 8),
@@ -193,8 +195,11 @@ class TodayScreen extends StatelessWidget {
             border: Border.all(color: T.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text(c.t('Latest invoices', 'آخر فواتير'),
-                style: T.s(16, FontWeight.w800, T.ink)),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 10),
+              child: Text(c.t('Latest invoices', 'آخر فواتير'),
+                  style: T.s(16, FontWeight.w800, T.ink)),
+            ),
             const Spacer(),
             Material(
               color: T.ink,
@@ -416,8 +421,11 @@ class TodayScreen extends StatelessWidget {
           index: 4,
           child: Column(children: [
             Row(children: [
-              Text(c.t('Latest invoices', 'آخر فواتير'),
-                  style: T.s(15.5, FontWeight.w800, T.ink)),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 10),
+                child: Text(c.t('Latest invoices', 'آخر فواتير'),
+                    style: T.s(15.5, FontWeight.w800, T.ink)),
+              ),
               const Spacer(),
               TextButton(
                   onPressed: () => go(4),

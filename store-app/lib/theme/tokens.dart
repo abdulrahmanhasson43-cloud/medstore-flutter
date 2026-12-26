@@ -28,10 +28,13 @@ abstract final class T {
   // sample renders identically offline and in golden tests.
   static TextStyle s(double size, FontWeight w, Color c, {double h = 1.15}) =>
       TextStyle(
+        inherit: false,
         fontFamily: arabic ? 'Cairo' : 'Manrope',
         fontFamilyFallback: const ['Manrope', 'Cairo'],
         fontSize: size,
-        fontWeight: w,
+        // Cairo at w800 paints wider than its measured advance in RTL,
+        // clipping heading starts (الأسبوع); w700 measures true.
+        fontWeight: arabic && w.value > 700 ? FontWeight.w700 : w,
         color: c,
         height: h,
         letterSpacing: arabic ? 0 : -0.2,
