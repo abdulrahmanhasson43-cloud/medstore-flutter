@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/db.dart';
+import '../l10n.dart';
 import '../state/store_controller.dart';
 import '../theme/tokens.dart';
 import '../widgets/components.dart';
@@ -18,14 +19,26 @@ class TodayScreen extends StatelessWidget {
     return desktop ? _desktop(context, d) : _mobile(context, d);
   }
 
+  String _payLabel(SaleRow s) => s.payments.isEmpty
+      ? Pay.label(s.method, c.ar)
+      : s.payments.map((x) => Pay.label(x.method, c.ar)).join(' + ');
+
+  String _saleTitle(SaleRow s) {
+    final credit = s.payments.any((x) => x.method == Pay.credit);
+    if (credit && (s.customerName ?? '').isNotEmpty) {
+      return c.t('Credit — ${s.customerName}', 'آجل — ${s.customerName}');
+    }
+    return c.t('Sale #${s.id}', 'فاتورة #${s.id}');
+  }
+
   Widget _alertStrip(BuildContext context, Dashboard d) {
     if (d.lowStock.isEmpty) return const SizedBox.shrink();
     final first = d.lowStock.first;
     return Material(
       color: T.pink,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(999),
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(999),
         onTap: () => go(2),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -35,13 +48,13 @@ class TodayScreen extends StatelessWidget {
             Expanded(
               child: Text(
                 desktop
-                    ? 'Needs action: ${d.lowStock.length} low on stock — '
-                        '${first.name} only ${first.stock} left (shelf ${first.shelf ?? '-'})'
-                    : '${d.lowStock.length} low on stock — ${first.name} ${first.stock} left',
+                    ? c.t('Needs action: ${d.lowStock.length} low on stock — ${first.name} only ${first.stock} left (shelf ${first.shelf ?? '-'})',
+                        'محتاج إجراء: ${d.lowStock.length} قرب يخلص — ${first.name} فاضل ${first.stock} (رف ${first.shelf ?? '-'})')
+                    : c.t('${d.lowStock.length} low on stock — ${first.name} ${first.stock} left', '${d.lowStock.length} قرب يخلص — ${first.name} فاضل ${first.stock}'),
                 style: T.s(13.5, FontWeight.w700, Colors.white),
               ),
             ),
-            Text('Order', style: T.s(13.5, FontWeight.w800, Colors.white)),
+            Text(c.t('Order', 'اطلب'), style: T.s(13.5, FontWeight.w800, Colors.white)),
             const Icon(Icons.chevron_right, color: Colors.white, size: 18),
           ]),
         ),
@@ -55,19 +68,19 @@ class TodayScreen extends StatelessWidget {
             color: T.yellow, borderRadius: BorderRadius.circular(T.rCard)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('Sales today', style: T.s(15, FontWeight.w600, T.ink)),
+            Text(c.t('Sales today', 'مبيعات النهاردة'), style: T.s(15, FontWeight.w600, T.ink)),
             const Spacer(),
             ChipOutline(egp(d.monthSales)),
           ]),
           const SizedBox(height: 6),
-          Text(egp(d.todaySales), style: T.s(compact ? 29 : 34, FontWeight.w800, T.ink)),
+          AnimatedEgp(d.todaySales, style: T.s(compact ? 29 : 34, FontWeight.w800, T.ink)),
           const SizedBox(height: 8),
           LineWave(height: waveHeight),
           const SizedBox(height: 10),
           Row(children: [
-            const ChipOutline('Month so far'),
+            ChipOutline(c.t('Month so far', 'الشهر لحد دلوقتي')),
             const SizedBox(width: 10),
-            Text('goal ${egp(d.monthGoal)}',
+            Text(c.t('goal ${egp(d.monthGoal)}', 'الهدف ${egp(d.monthGoal)}'),
                 style: T.s(12, FontWeight.w600, T.ink)),
           ]),
         ]),
@@ -78,7 +91,7 @@ class TodayScreen extends StatelessWidget {
         decoration: BoxDecoration(
             color: T.yellow, borderRadius: BorderRadius.circular(T.rCard)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('Month goal', style: T.s(14, FontWeight.w600, T.ink)),
+          Text(c.t('Month goal', 'هدف الشهر'), style: T.s(14, FontWeight.w600, T.ink)),
           const SizedBox(height: 4),
           Row(children: [
             Text('${(d.goalProgress * 100).round()}%',
@@ -89,8 +102,8 @@ class TodayScreen extends StatelessWidget {
           const SizedBox(height: 3),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text('${egp(d.monthSales)} of ${egp(d.monthGoal)}',
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(c.t('${egp(d.monthSales)} of ${egp(d.monthGoal)}', '${egp(d.monthSales)} من ${egp(d.monthGoal)}'),
                 style: T.s(12, FontWeight.w600, T.ink), maxLines: 1),
           ),
         ]),
@@ -99,18 +112,42 @@ class TodayScreen extends StatelessWidget {
   Widget _flowCard(String label, int amount, Color amountColor,
           {required bool dark}) =>
       Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
             color: dark ? T.cardDark : T.ink,
-            borderRadius: BorderRadius.circular(T.rCard)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: T.s(12.5, FontWeight.w600, T.greyText)),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(egp(amount),
-                style: T.s(20, FontWeight.w800, amountColor), maxLines: 1),
+            borderRadius: BorderRadius.circular(999)),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+                color: amountColor.withValues(alpha: .16),
+                shape: BoxShape.circle),
+            child: Icon(
+                amount >= 0
+                    ? Icons.arrow_downward_rounded
+                    : Icons.arrow_upward_rounded,
+                size: 18,
+                color: amountColor),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label,
+                      style: T.s(12, FontWeight.w600, T.greyText),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AnimatedEgp(amount,
+                        style: T.s(19, FontWeight.w800, amountColor)),
+                  ),
+                ]),
           ),
         ]),
       );
@@ -118,23 +155,34 @@ class TodayScreen extends StatelessWidget {
   Widget _budgetCard(Dashboard d, {bool compact = false}) => Container(
         padding: EdgeInsets.all(compact ? 13 : 18),
         decoration: BoxDecoration(
-            color: T.panel, borderRadius: BorderRadius.circular(T.rCard)),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            color: T.panel, borderRadius: BorderRadius.circular(34)),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(34),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('Week', style: T.s(17, FontWeight.w800, Colors.white)),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 5),
+              child: Text(c.t('Week', 'الأسبوع'),
+                  style: T.s(17, FontWeight.w800, Colors.white)),
+            ),
             const SizedBox(width: 8),
-            Text('cash / credit / expenses',
-                style: T.s(12, FontWeight.w500, T.greyText)),
+            Expanded(
+              child: Text(c.t('paid / credit / expenses', 'مدفوع / آجل / مصروفات'),
+                  style: T.s(12, FontWeight.w500, T.greyText),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
+            ),
           ]),
           const SizedBox(height: 12),
           Expanded(child: StackedBars(days: d.week, compact: compact)),
           const SizedBox(height: 10),
-          Wrap(spacing: 16, runSpacing: 6, children: const [
-            LegendDot(T.mintPale, 'Cash'),
-            LegendDot(Color(0xFFC7D2E0), 'Credit'),
-            LegendDot(T.mint, 'Expenses'),
+          Wrap(spacing: 18, runSpacing: 6, children: [
+            LegendDot(T.mintPale, c.t('Paid', 'مدفوع')),
+            LegendDot(const Color(0xFFC7D2E0), c.t('Credit', 'آجل')),
+            LegendDot(T.mint, c.t('Expenses', 'مصروفات')),
           ]),
-        ]),
+          ]),
+        ),
       );
 
   Widget _lastSales(Dashboard d) => Container(
@@ -145,7 +193,7 @@ class TodayScreen extends StatelessWidget {
             border: Border.all(color: T.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Text('Latest invoices',
+            Text(c.t('Latest invoices', 'آخر فواتير'),
                 style: T.s(16, FontWeight.w800, T.ink)),
             const Spacer(),
             Material(
@@ -157,7 +205,7 @@ class TodayScreen extends StatelessWidget {
                 child: Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Text('View all',
+                  child: Text(c.t('View all', 'عرض الكل'),
                       style: T.s(12, FontWeight.w700, Colors.white)),
                 ),
               ),
@@ -167,7 +215,7 @@ class TodayScreen extends StatelessWidget {
           if (d.lastSales.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 18),
-              child: Text('No sales yet — sell your first item.',
+              child: Text(c.t('No sales yet — sell your first item.', 'لسه مفيش مبيعات — بِع أول منتج.'),
                   style: T.s(13.5, FontWeight.w600, T.greyText)),
             ),
           for (final s in d.lastSales.take(4))
@@ -178,12 +226,12 @@ class TodayScreen extends StatelessWidget {
                   width: 40,
                   height: 40,
                   decoration: BoxDecoration(
-                      color: s.method == 'cash'
+                      color: !s.payments.any((x) => x.method == Pay.credit)
                           ? const Color(0xFFDFF7EE)
                           : const Color(0xFFFCE7F1),
                       borderRadius: BorderRadius.circular(12)),
                   child: Icon(
-                      s.method == 'cash'
+                      !s.payments.any((x) => x.method == Pay.credit)
                           ? Icons.payments_outlined
                           : Icons.receipt_long_outlined,
                       size: 20,
@@ -195,11 +243,9 @@ class TodayScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                            s.method == 'cash'
-                                ? 'Cash sale #${s.id}'
-                                : 'Credit — ${s.customerName ?? ''}',
+                            _saleTitle(s),
                             style: T.s(14, FontWeight.w700, T.ink)),
-                        Text('${s.items} items',
+                        Text('${s.items} ${c.t('items', 'منتج')} · ${_payLabel(s)}',
                             style: T.s(12, FontWeight.w500, T.greyText)),
                       ]),
                 ),
@@ -217,17 +263,17 @@ class TodayScreen extends StatelessWidget {
           Row(children: [
             const Icon(Icons.calculate_outlined, color: T.mint, size: 19),
             const SizedBox(width: 8),
-            Text('Decision of the day',
+            Text(c.t('Decision of the day', 'قرار النهاردة'),
                 style: T.s(13, FontWeight.w700, T.mint)),
           ]),
           const SizedBox(height: 10),
-          Text(d.decisionTitle,
+          Text(c.ar ? d.decisionTitleAr : d.decisionTitle,
               style: T.s(19, FontWeight.w800, Colors.white)),
           const SizedBox(height: 6),
-          Text(d.decisionBody,
+          Text(c.ar ? d.decisionBodyAr : d.decisionBody,
               style: T.s(13, FontWeight.w500, const Color(0xFFC9CDD6), h: 1.45)),
           const Spacer(),
-          Text('Calculated from profit, speed and tied money — not a chatbot.',
+          Text(c.t('Calculated from profit, speed and tied money — not a chatbot.', 'محسوب من الربح والسرعة والفلوس المربوطة — مش شات بوت.'),
               style: T.s(11, FontWeight.w500, T.greyText)),
         ]),
       );
@@ -259,12 +305,12 @@ class TodayScreen extends StatelessWidget {
                       Expanded(
                           flex: 30,
                           child: _flowCard(
-                              'Income this month', d.monthSales, T.mint,
+                              c.t('Income this month', 'دخل الشهر'), d.monthSales, T.mint,
                               dark: true)),
                       const SizedBox(height: 14),
                       Expanded(
                           flex: 30,
-                          child: _flowCard('Expenses this month',
+                          child: _flowCard(c.t('Expenses this month', 'مصروفات الشهر'),
                               -d.monthExpenses, T.pink,
                               dark: true)),
                     ]),
@@ -293,14 +339,14 @@ class TodayScreen extends StatelessWidget {
                 child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Credit outside',
+                      Text(c.t('Credit outside', 'آجل بره'),
                           style: T.s(16, FontWeight.w800, T.ink)),
                       const SizedBox(height: 12),
-                      Text(egp(d.creditOutstanding),
+                      AnimatedEgp(d.creditOutstanding,
                           style: T.s(30, FontWeight.w800, T.ink)),
                       const SizedBox(height: 8),
                       Text(
-                          '${c.customers.where((x) => x.balance > 0).length} customers owe you money.',
+                          c.t('${c.customers.where((x) => x.balance > 0).length} customers owe you money.', '${c.customers.where((x) => x.balance > 0).length} عميل عليهم فلوس.'),
                           style: T.s(13, FontWeight.w600, T.greyText)),
                       const Spacer(),
                       FilledButton(
@@ -309,7 +355,7 @@ class TodayScreen extends StatelessWidget {
                             minimumSize: const Size.fromHeight(50),
                             shape: const StadiumBorder()),
                         onPressed: () => go(3),
-                        child: const Text('Open credit'),
+                        child: Text(c.t('Open credit', 'افتح الآجل')),
                       ),
                     ]),
               ),
@@ -320,84 +366,106 @@ class TodayScreen extends StatelessWidget {
     );
   }
 
-  /// Mobile: one frame, one off-white background, thumb-first order.
+  /// Mobile: one off-white background, natural scroll, thumb-first order,
+  /// gentle staggered entrance. Week gets a real fixed height so its bars
+  /// and legend always live inside the frame.
   Widget _mobile(BuildContext context, Dashboard d) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 18),
       child: Column(children: [
         if (d.lowStock.isNotEmpty) ...[
-          _alertStrip(context, d),
-          const SizedBox(height: 10),
+          RiseIn(index: 0, child: _alertStrip(context, d)),
+          const SizedBox(height: 12),
         ],
-        _salesCard(d, waveHeight: 28, compact: true),
+        RiseIn(
+            index: 1,
+            child: _salesCard(d, waveHeight: 34, compact: true)),
         const SizedBox(height: 12),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 124,
-          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Expanded(flex: 52, child: _goalCard(d)),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 48,
-              child: Column(children: [
-                Expanded(
-                    child: _flowCard('Income', d.monthSales, T.mint,
-                        dark: false)),
-                const SizedBox(height: 10),
-                Expanded(
-                    child: _flowCard('Expenses', -d.monthExpenses, T.pink,
-                        dark: false)),
-              ]),
-            ),
-          ]),
-        ),
-        const SizedBox(height: 12),
-        Expanded(child: _budgetCard(d, compact: true)),
-        const SizedBox(height: 12),
-        Row(children: [
-          Text('Latest invoices', style: T.s(15.5, FontWeight.w800, T.ink)),
-          const Spacer(),
-          TextButton(
-              onPressed: () => go(4),
-              child: Text('View all',
-                  style: T.s(13, FontWeight.w700, T.ink))),
-        ]),
-        for (final s in d.lastSales.take(2))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                    color: s.method == 'cash'
-                        ? const Color(0xFFDFF7EE)
-                        : const Color(0xFFFCE7F1),
-                    borderRadius: BorderRadius.circular(11)),
-                child: Icon(
-                    s.method == 'cash'
-                        ? Icons.payments_outlined
-                        : Icons.receipt_long_outlined,
-                    size: 19,
-                    color: T.ink),
-              ),
-              const SizedBox(width: 11),
+        RiseIn(
+          index: 2,
+          child: SizedBox(
+            height: 132,
+            child:
+                Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Expanded(flex: 52, child: _goalCard(d)),
+              const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          s.method == 'cash'
-                              ? 'Cash sale #${s.id}'
-                              : 'Credit — ${s.customerName ?? ''}',
-                          style: T.s(13.5, FontWeight.w700, T.ink)),
-                      Text('${s.items} items',
-                          style: T.s(11.5, FontWeight.w500, T.greyText)),
-                    ]),
+                flex: 48,
+                child: Column(children: [
+                  Expanded(
+                      child: _flowCard(c.t('Income', 'الدخل'), d.monthSales,
+                          T.mint,
+                          dark: false)),
+                  const SizedBox(height: 10),
+                  Expanded(
+                      child: _flowCard(c.t('Expenses', 'المصروفات'),
+                          -d.monthExpenses, T.pink,
+                          dark: false)),
+                ]),
               ),
-              Text(egp(s.total), style: T.s(13.5, FontWeight.w800, T.ink)),
             ]),
           ),
+        ),
+        const SizedBox(height: 12),
+        RiseIn(
+            index: 3,
+            child: SizedBox(height: 258, child: _budgetCard(d, compact: true))),
+        const SizedBox(height: 14),
+        RiseIn(
+          index: 4,
+          child: Column(children: [
+            Row(children: [
+              Text(c.t('Latest invoices', 'آخر فواتير'),
+                  style: T.s(15.5, FontWeight.w800, T.ink)),
+              const Spacer(),
+              TextButton(
+                  onPressed: () => go(4),
+                  child: Text(c.t('View all', 'عرض الكل'),
+                      style: T.s(13, FontWeight.w700, T.ink))),
+            ]),
+            for (final s in d.lastSales.take(4))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                        color: !s.payments
+                                .any((x) => x.method == Pay.credit)
+                            ? const Color(0xFFDFF7EE)
+                            : const Color(0xFFFCE7F1),
+                        borderRadius: BorderRadius.circular(999)),
+                    child: Icon(
+                        !s.payments.any((x) => x.method == Pay.credit)
+                            ? Icons.payments_outlined
+                            : Icons.receipt_long_outlined,
+                        size: 19,
+                        color: T.ink),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(_saleTitle(s),
+                              style: T.s(13.5, FontWeight.w700, T.ink)),
+                          Text(
+                              '${s.items} ${c.t('items', 'منتج')} · ${_payLabel(s)}',
+                              style: T.s(11.5, FontWeight.w500, T.greyText)),
+                        ]),
+                  ),
+                  Text(egp(s.total),
+                      style: T.s(13.5, FontWeight.w800, T.ink)),
+                ]),
+              ),
+          ]),
+        ),
+        const SizedBox(height: 14),
+        RiseIn(
+            index: 5,
+            child: SizedBox(height: 178, child: _decisionCard(d))),
       ]),
     );
   }

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:path/path.dart' as p;
@@ -5,7 +6,12 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import '../l10n.dart';
+
 /// Money is always integer piasters (1 EGP = 100). Stock is integer units.
+/// Set by the controller from the chosen language.
+bool moneyArabic = true;
+
 String egp(int piasters) {
   final neg = piasters < 0;
   final v = piasters.abs();
@@ -13,7 +19,9 @@ String egp(int piasters) {
   final rest = (v % 100).toString().padLeft(2, '0');
   final grouped = pounds.toString().replaceAllMapped(
       RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},');
-  return '${neg ? '-' : ''}EGP $grouped.$rest';
+  return moneyArabic
+      ? '${neg ? '-' : ''}$grouped.$rest ج.م'
+      : '${neg ? '-' : ''}EGP $grouped.$rest';
 }
 
 int parseEgp(String s) {
@@ -35,6 +43,7 @@ class Product {
   final String? photoPath;
   final bool vault;
   final int sold30;
+  final DateTime? expiry;
   const Product({
     required this.id,
     required this.name,
@@ -49,12 +58,16 @@ class Product {
     this.photoPath,
     this.vault = false,
     this.sold30 = 0,
+    this.expiry,
   });
   bool get fastMoving => sold30 >= 15;
   double get stockRatio =>
       baselineStock <= 0 ? 1 : stock / baselineStock;
   /// Low-stock strip rule: fast movers warn at a quarter, slow at a half.
   bool get lowStock => stockRatio <= (fastMoving ? 0.25 : 0.5);
+  int? get expiryDaysLeft => expiry?.difference(DateTime.now()).inDays;
+  bool get expiringSoon =>
+      expiryDaysLeft != null && expiryDaysLeft! <= 30;
   int get margin => sellPrice - purchasePrice;
   int get tiedCapital => stock * purchasePrice;
   int? get discountPercent => (compareAtPrice == null ||
@@ -88,7 +101,8 @@ class SaleLine {
 class SaleRow {
   final int id;
   final int total;
-  final String method; // cash | credit
+  final String method; // first payment method
+  final List<PaymentPart> payments;
   final String? customerName;
   final int items;
   final DateTime at;
@@ -96,6 +110,7 @@ class SaleRow {
       {required this.id,
       required this.total,
       required this.method,
+      this.payments = const [],
       this.customerName,
       required this.items,
       required this.at});
@@ -117,10 +132,14 @@ class Dashboard {
   final int monthExpenses;
   final int creditOutstanding;
   final List<Product> lowStock;
+  final List<Product> expiring;
   final List<SaleRow> lastSales;
   final List<DayBar> week;
   final String decisionTitle;
   final String decisionBody;
+  final String decisionTitleAr;
+  final String decisionBodyAr;
+  final Map<String, int> monthByMethod;
   const Dashboard({
     required this.todaySales,
     required this.monthSales,
@@ -128,10 +147,14 @@ class Dashboard {
     required this.monthExpenses,
     required this.creditOutstanding,
     required this.lowStock,
+    this.expiring = const [],
     required this.lastSales,
     required this.week,
     required this.decisionTitle,
     required this.decisionBody,
+    this.decisionTitleAr = '',
+    this.decisionBodyAr = '',
+    this.monthByMethod = const {},
   });
   double get goalProgress =>
       monthGoal <= 0 ? 0 : (monthSales / monthGoal).clamp(0, 1);
@@ -165,7 +188,7 @@ class StoreDb {
     }
     final database = await factory.openDatabase(dbPath,
         options: OpenDatabaseOptions(
-            version: 1, onCreate: (d, v) => _create(d)));
+            version: 3, onCreate: (d, v) => _create(d), onUpgrade: _upgrade));
     final store = StoreDb(database);
     if (seedDemo) await store.seedIfEmpty();
     return store;
@@ -176,10 +199,41 @@ class StoreDb {
     sqfliteFfiInit();
     final database = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath,
         options: OpenDatabaseOptions(
-            version: 1, onCreate: (d, v) => _create(d)));
+            version: 3, onCreate: (d, v) => _create(d), onUpgrade: _upgrade));
     final store = StoreDb(database);
     if (seedDemo) await store.seedIfEmpty();
     return store;
+  }
+
+  static Future<void> _upgrade(Database d, int from, int to) async {
+    if (from < 3) {
+      final cols = await d.rawQuery('PRAGMA table_info(products)');
+      if (!cols.any((c) => c['name'] == 'expiry_date')) {
+        await d.execute('ALTER TABLE products ADD COLUMN expiry_date INTEGER');
+      }
+      await d.execute('''
+        CREATE TABLE IF NOT EXISTS returns(
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          sale_id INTEGER NOT NULL UNIQUE REFERENCES sales(id),
+          amount INTEGER NOT NULL, method TEXT NOT NULL,
+          created_at INTEGER NOT NULL)''');
+    }
+    if (from < 2) {
+      await d.execute('''
+        CREATE TABLE IF NOT EXISTS sale_payments(
+          sale_id INTEGER NOT NULL REFERENCES sales(id),
+          method TEXT NOT NULL, amount INTEGER NOT NULL)''');
+      await d.execute(
+          'INSERT INTO sale_payments(sale_id, method, amount) '
+          'SELECT id, method, total FROM sales');
+      for (final t in ['expenses', 'credit_payments']) {
+        final cols = await d.rawQuery('PRAGMA table_info($t)');
+        if (!cols.any((c) => c['name'] == 'method')) {
+          await d.execute(
+              "ALTER TABLE $t ADD COLUMN method TEXT NOT NULL DEFAULT 'cash'");
+        }
+      }
+    }
   }
 
   static Future<void> _create(Database d) async {
@@ -197,6 +251,7 @@ class StoreDb {
         shelf TEXT,
         photo_path TEXT,
         vault INTEGER NOT NULL DEFAULT 0,
+        expiry_date INTEGER,
         created_at INTEGER NOT NULL)''');
     await d.execute('''
       CREATE TABLE product_alt_names(
@@ -224,6 +279,10 @@ class StoreDb {
         qty INTEGER NOT NULL, unit_price INTEGER NOT NULL,
         unit_cost INTEGER NOT NULL)''');
     await d.execute('''
+      CREATE TABLE sale_payments(
+        sale_id INTEGER NOT NULL REFERENCES sales(id),
+        method TEXT NOT NULL, amount INTEGER NOT NULL)''');
+    await d.execute('''
       CREATE TABLE purchases(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         supplier_id INTEGER NOT NULL REFERENCES suppliers(id),
@@ -238,12 +297,21 @@ class StoreDb {
       CREATE TABLE expenses(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         label TEXT NOT NULL, amount INTEGER NOT NULL,
+        method TEXT NOT NULL DEFAULT 'cash',
         created_at INTEGER NOT NULL)''');
     await d.execute('''
       CREATE TABLE credit_payments(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         customer_id INTEGER NOT NULL REFERENCES customers(id),
-        amount INTEGER NOT NULL, created_at INTEGER NOT NULL)''');
+        amount INTEGER NOT NULL,
+        method TEXT NOT NULL DEFAULT 'cash',
+        created_at INTEGER NOT NULL)''');
+    await d.execute('''
+      CREATE TABLE returns(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        sale_id INTEGER NOT NULL UNIQUE REFERENCES sales(id),
+        amount INTEGER NOT NULL, method TEXT NOT NULL,
+        created_at INTEGER NOT NULL)''');
     await d.execute('CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT)');
   }
 
@@ -267,6 +335,7 @@ class StoreDb {
     String? shelf,
     String? photoPath,
     bool vault = false,
+    DateTime? expiry,
   }) async {
     if (name.trim().isEmpty) throw StoreException('Product name is required');
     if (sellPrice <= 0) throw StoreException('Selling price is required');
@@ -285,6 +354,7 @@ class StoreDb {
           'shelf': shelf,
           'photo_path': photoPath,
           'vault': vault ? 1 : 0,
+          'expiry_date': expiry?.millisecondsSinceEpoch,
           'created_at': DateTime.now().millisecondsSinceEpoch,
         });
         for (final alt in altNames.where((a) => a.trim().isNotEmpty)) {
@@ -315,6 +385,9 @@ class StoreDb {
         photoPath: r['photo_path'] as String?,
         vault: (r['vault'] as int) == 1,
         sold30: (r['sold30'] as int?) ?? 0,
+        expiry: r['expiry_date'] == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(r['expiry_date'] as int),
       );
 
   Future<List<Product>> products(
@@ -357,43 +430,65 @@ class StoreDb {
   }
 
   // ---------- sales ----------
-  /// Atomic sale: stock check + decrement + sale rows + credit balance in
-  /// one transaction. Overselling any line rolls the whole sale back.
+  /// Atomic sale with split payment: stock check + decrement + sale rows
+  /// + payment parts + credit balance in one transaction. The parts must
+  /// add up to the invoice total exactly, or the whole sale rolls back.
   Future<int> sell(List<SaleLine> lines,
-      {required String method, int? customerId, DateTime? at}) async {
+      {String? method,
+      List<PaymentPart>? payments,
+      int? customerId,
+      DateTime? at}) async {
     if (lines.isEmpty) throw StoreException('Cart is empty');
-    if (method == 'credit' && customerId == null) {
-      throw StoreException('Choose a customer for credit');
-    }
     return db.transaction((txn) async {
       var total = 0;
-      final priced = <(SaleLine, int, int)>[];
+      final priced = <(SaleLine, int, int, String, int)>[];
       for (final line in lines) {
         final rows =
             await txn.query('products', where: 'id=?', whereArgs: [line.productId]);
         if (rows.isEmpty) throw StoreException('Product not found');
         final r = rows.first;
-        final stock = r['stock'] as int;
+        total += line.qty * (r['sell_price'] as int);
+        priced.add((line, r['sell_price'] as int,
+            r['purchase_price'] as int, r['name'] as String, r['stock'] as int));
+      }
+      final parts = payments ??
+          [PaymentPart(method ?? Pay.cash, total)];
+      if (parts.isEmpty || parts.any((x) => x.amount <= 0)) {
+        throw StoreException('Payment parts must be positive');
+      }
+      if (parts.any((x) => !Pay.all.contains(x.method))) {
+        throw StoreException('Unknown payment method');
+      }
+      final paidSum = parts.fold(0, (a, x) => a + x.amount);
+      if (paidSum != total) {
+        throw StoreException(
+            'Payment parts ${egp(paidSum)} do not add up to ${egp(total)}');
+      }
+      final creditPart = parts
+          .where((x) => x.method == Pay.credit)
+          .fold(0, (a, x) => a + x.amount);
+      if (creditPart > 0 && customerId == null) {
+        throw StoreException('Choose a customer for credit');
+      }
+      for (final (line, _, _, name, stock) in priced) {
         if (line.qty > stock) {
           throw StoreException(
-              'Only $stock left of ${r['name']} — cannot sell ${line.qty}');
+              'Only $stock left of $name — cannot sell ${line.qty}');
         }
         final updated = await txn.rawUpdate(
             'UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?',
             [line.qty, line.productId, line.qty]);
         if (updated != 1) {
-          throw StoreException('Stock changed for ${r['name']} — try again');
+          throw StoreException('Stock changed for $name — try again');
         }
-        total += line.qty * (r['sell_price'] as int);
-        priced.add((line, r['sell_price'] as int, r['purchase_price'] as int));
       }
       final saleId = await txn.insert('sales', {
         'total': total,
-        'method': method,
+        'method': parts.first.method,
         'customer_id': customerId,
         'created_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
       });
-      for (final (line, price, cost) in priced) {
+      for (final (line, price, cost, _, _) in priced) {
         await txn.insert('sale_items', {
           'sale_id': saleId,
           'product_id': line.productId,
@@ -402,10 +497,17 @@ class StoreDb {
           'unit_cost': cost,
         });
       }
-      if (method == 'credit') {
+      for (final part in parts) {
+        await txn.insert('sale_payments', {
+          'sale_id': saleId,
+          'method': part.method,
+          'amount': part.amount,
+        });
+      }
+      if (creditPart > 0) {
         await txn.rawUpdate(
             'UPDATE customers SET balance = balance + ? WHERE id = ?',
-            [total, customerId]);
+            [creditPart, customerId]);
       }
       return saleId;
     });
@@ -414,7 +516,9 @@ class StoreDb {
   Future<List<SaleRow>> lastSales({int limit = 6}) async {
     final rows = await db.rawQuery('''
       SELECT s.id, s.total, s.method, s.created_at, c.name AS customer,
-        (SELECT COALESCE(SUM(qty),0) FROM sale_items WHERE sale_id = s.id) AS items
+        (SELECT COALESCE(SUM(qty),0) FROM sale_items WHERE sale_id = s.id) AS items,
+        (SELECT GROUP_CONCAT(method || ':' || amount, ',')
+         FROM sale_payments WHERE sale_id = s.id) AS pays
       FROM sales s LEFT JOIN customers c ON c.id = s.customer_id
       ORDER BY s.created_at DESC, s.id DESC LIMIT ?''', [limit]);
     return rows
@@ -422,6 +526,12 @@ class StoreDb {
               id: r['id'] as int,
               total: r['total'] as int,
               method: r['method'] as String,
+              payments: ((r['pays'] as String?) ?? '')
+                  .split(',')
+                  .where((x) => x.contains(':'))
+                  .map((x) => PaymentPart(
+                      x.split(':').first, int.parse(x.split(':').last)))
+                  .toList(),
               customerName: r['customer'] as String?,
               items: r['items'] as int,
               at: DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int),
@@ -446,7 +556,8 @@ class StoreDb {
         .toList();
   }
 
-  Future<void> payCredit(int customerId, int amount) async {
+  Future<void> payCredit(int customerId, int amount,
+      {String method = Pay.cash}) async {
     if (amount <= 0) throw StoreException('Amount must be positive');
     await db.transaction((txn) async {
       final rows =
@@ -462,6 +573,7 @@ class StoreDb {
       await txn.insert('credit_payments', {
         'customer_id': customerId,
         'amount': amount,
+        'method': method,
         'created_at': DateTime.now().millisecondsSinceEpoch,
       });
     });
@@ -548,13 +660,15 @@ class StoreDb {
   }
 
   // ---------- expenses ----------
-  Future<void> addExpense(String label, int amount, {DateTime? at}) async {
+  Future<void> addExpense(String label, int amount,
+      {String method = Pay.cash, DateTime? at}) async {
     if (label.trim().isEmpty || amount <= 0) {
       throw StoreException('Expense needs a label and a positive amount');
     }
     await db.insert('expenses', {
       'label': label.trim(),
       'amount': amount,
+      'method': method,
       'created_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
     });
   }
@@ -592,10 +706,10 @@ class StoreDb {
       final from = d.millisecondsSinceEpoch;
       final to = d.add(const Duration(days: 1)).millisecondsSinceEpoch;
       final cash = await sum(
-          "SELECT COALESCE(SUM(total),0) FROM sales WHERE method='cash' AND created_at>=? AND created_at<?",
+          "SELECT COALESCE(SUM(sp.amount),0) FROM sale_payments sp JOIN sales s ON s.id=sp.sale_id WHERE sp.method!='credit' AND s.created_at>=? AND s.created_at<?",
           [from, to]);
       final cred = await sum(
-          "SELECT COALESCE(SUM(total),0) FROM sales WHERE method='credit' AND created_at>=? AND created_at<?",
+          "SELECT COALESCE(SUM(sp.amount),0) FROM sale_payments sp JOIN sales s ON s.id=sp.sale_id WHERE sp.method='credit' AND s.created_at>=? AND s.created_at<?",
           [from, to]);
       final exp = await sum(
           'SELECT COALESCE(SUM(amount),0) FROM expenses WHERE created_at>=? AND created_at<?',
@@ -607,12 +721,18 @@ class StoreDb {
     final visible = all.where((pr) => !pr.vault).toList();
     String title = 'Nothing urgent today';
     String body = 'Stock and credit look calm. Keep selling.';
+    String titleAr = 'مفيش حاجة مستعجلة النهاردة';
+    String bodyAr = 'المخزون والآجل هاديين. كمّل بيع.';
     if (low.isNotEmpty) {
       final pr = low.first;
       title = 'Order ${pr.name} now';
       body =
           '${pr.stock} left on shelf ${pr.shelf ?? '-'} (${pr.fastMoving ? 'fast mover, quarter rule' : 'slow mover, half rule'}). '
           'It sold ${pr.sold30} in 30 days at ${egp(pr.margin)} margin each.';
+      titleAr = 'اطلب ${pr.name} دلوقتي';
+      bodyAr =
+          'فاضل ${pr.stock} على رف ${pr.shelf ?? '-'} (${pr.fastMoving ? 'سريع الحركة، قاعدة الربع' : 'بطيء الحركة، قاعدة النص'}). '
+          'باع ${pr.sold30} في 30 يوم بهامش ${egp(pr.margin)} للواحدة.';
     } else if (visible.isNotEmpty) {
       final byScore = [...visible]..sort((a, b) =>
           (b.margin * b.sold30).compareTo(a.margin * a.sold30));
@@ -626,12 +746,37 @@ class StoreDb {
         body =
             '${egp(stuck.tiedCapital)} tied in ${stuck.stock} units, only ${stuck.sold30} sold in 30 days. '
             'Discount it or stop reordering. Best earner: ${best.name}.';
+        titleAr = 'الفلوس محبوسة في ${stuck.name}';
+        bodyAr =
+            '${egp(stuck.tiedCapital)} مربوطة في ${stuck.stock} وحدة، وباع ${stuck.sold30} بس في 30 يوم. '
+            'اعمل خصم أو وقّف الطلب. الأعلى ربحًا: ${best.name}.';
       } else {
         title = 'Push ${best.name}';
         body =
             'Highest profit x speed: ${best.sold30} sold in 30 days at ${egp(best.margin)} margin. '
             'Keep it stocked and visible.';
+        titleAr = 'ركّز على ${best.name}';
+        bodyAr =
+            'الأعلى ربح × سرعة: باع ${best.sold30} في 30 يوم بهامش ${egp(best.margin)}. '
+            'خليه متوفر وباين.';
       }
+    }
+
+    final byMethod = <String, int>{};
+    final pmRows = await db.rawQuery(
+        'SELECT sp.method AS m, SUM(sp.amount) AS v FROM sale_payments sp '
+        'JOIN sales s ON s.id = sp.sale_id WHERE s.created_at >= ? '
+        'GROUP BY sp.method',
+        [monthStart]);
+    for (final r in pmRows) {
+      byMethod[r['m'] as String] = (r['v'] as int?) ?? 0;
+    }
+    final expRows = await db.rawQuery(
+        'SELECT method AS m, SUM(amount) AS v FROM expenses '
+        'WHERE created_at >= ? GROUP BY method',
+        [monthStart]);
+    for (final r in expRows) {
+      byMethod['exp:${r['m']}'] = (r['v'] as int?) ?? 0;
     }
 
     return Dashboard(
@@ -641,12 +786,91 @@ class StoreDb {
       monthExpenses: monthExpenses,
       creditOutstanding: credit,
       lowStock: low,
+      expiring: all.where((pr) => pr.expiringSoon).toList(),
       lastSales: await lastSales(),
       week: week,
       decisionTitle: title,
       decisionBody: body,
+      decisionTitleAr: titleAr,
+      decisionBodyAr: bodyAr,
+      monthByMethod: byMethod,
     );
   }
+
+  Future<String> get storeName async =>
+      await _meta('store_name') ?? '';
+  Future<void> setStoreName(String v) => _setMeta('store_name', v.trim());
+  Future<List<String>> get enabledMethods async {
+    final v = await _meta('enabled_methods');
+    if (v == null || v.isEmpty) return Pay.paid;
+    return v.split(',').where(Pay.paid.contains).toList();
+  }
+
+  Future<void> setEnabledMethods(List<String> v) =>
+      _setMeta('enabled_methods', v.join(','));
+
+  /// Return with invoice, intact product, within 14 days: restocks items,
+  /// refunds by the chosen method, and reverses any credit part.
+  Future<void> returnSale(int saleId,
+      {required bool intact, String method = Pay.cash}) async {
+    if (!intact) {
+      throw StoreException('Damaged products cannot be returned');
+    }
+    await db.transaction((txn) async {
+      final rows =
+          await txn.query('sales', where: 'id=?', whereArgs: [saleId]);
+      if (rows.isEmpty) throw StoreException('Invoice not found');
+      final sale = rows.first;
+      final at = DateTime.fromMillisecondsSinceEpoch(sale['created_at'] as int);
+      if (DateTime.now().difference(at).inDays > 14) {
+        throw StoreException('Return window is 14 days from the invoice');
+      }
+      final done =
+          await txn.query('returns', where: 'sale_id=?', whereArgs: [saleId]);
+      if (done.isNotEmpty) throw StoreException('Already returned');
+      final items = await txn
+          .query('sale_items', where: 'sale_id=?', whereArgs: [saleId]);
+      for (final it in items) {
+        await txn.rawUpdate('UPDATE products SET stock = stock + ? WHERE id = ?',
+            [it['qty'], it['product_id']]);
+      }
+      final creditPart = Sqflite.firstIntValue(await txn.rawQuery(
+              "SELECT COALESCE(SUM(amount),0) FROM sale_payments WHERE sale_id=? AND method='credit'",
+              [saleId])) ??
+          0;
+      if (creditPart > 0 && sale['customer_id'] != null) {
+        await txn.rawUpdate(
+            'UPDATE customers SET balance = MAX(balance - ?, 0) WHERE id = ?',
+            [creditPart, sale['customer_id']]);
+      }
+      await txn.insert('returns', {
+        'sale_id': saleId,
+        'amount': sale['total'],
+        'method': method,
+        'created_at': DateTime.now().millisecondsSinceEpoch,
+      });
+    });
+  }
+
+  /// Full JSON backup of every table, for file/email keeping.
+  Future<String> exportBackup() async {
+    final tables = [
+      'products', 'product_alt_names', 'customers', 'suppliers', 'sales',
+      'sale_items', 'sale_payments', 'purchases', 'purchase_items',
+      'expenses', 'credit_payments', 'returns', 'meta'
+    ];
+    final out = <String, Object?>{'app': 'store', 'version': 3};
+    for (final t in tables) {
+      out[t] = await db.query(t);
+    }
+    return const JsonEncoder.withIndent('  ').convert(out);
+  }
+
+  Future<String> get logoChoice async =>
+      await _meta('logo_variant') ?? 'auto';
+  Future<void> setLogoChoice(String v) => _setMeta('logo_variant', v);
+  Future<String> get locale async => await _meta('locale') ?? 'ar';
+  Future<void> setLocale(String v) => _setMeta('locale', v);
 
   Future<void> setMonthGoal(int piasters) =>
       _setMeta('month_goal', '$piasters');
@@ -656,7 +880,7 @@ class StoreDb {
   Future<void> clearAllData() async {
     await db.transaction((txn) async {
       for (final t in [
-        'sale_items', 'sales', 'purchase_items', 'purchases',
+        'returns', 'sale_payments', 'sale_items', 'sales', 'purchase_items', 'purchases',
         'credit_payments', 'expenses', 'product_alt_names',
         'products', 'customers', 'suppliers'
       ]) {
@@ -746,6 +970,24 @@ class StoreDb {
     await db.update('products', {'stock': 11},
         where: 'id=?', whereArgs: [ids['Cooking Oil 1L']]);
 
+    await db.update(
+        'products',
+        {
+          'expiry_date': now
+              .add(const Duration(days: 9))
+              .millisecondsSinceEpoch
+        },
+        where: 'id=?',
+        whereArgs: [ids['Milk 1L']]);
+    await db.update(
+        'products',
+        {
+          'expiry_date': now
+              .add(const Duration(days: 21))
+              .millisecondsSinceEpoch
+        },
+        where: 'id=?',
+        whereArgs: [ids['Eggs 30']]);
     await addExpense('Electricity', 45000,
         at: now.subtract(const Duration(days: 2)));
     await addExpense('Transport', 12000,

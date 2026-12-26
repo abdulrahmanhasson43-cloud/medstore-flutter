@@ -19,26 +19,43 @@ class StoreApp extends StatelessWidget {
   final StoreController controller;
   const StoreApp({super.key, required this.controller});
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        title: 'Store',
+  Widget build(BuildContext context) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => MaterialApp(
+        title: 'Nuqta',
+        locale: Locale(controller.ar ? 'ar' : 'en'),
+        builder: (context, child) => Directionality(
+          textDirection:
+              controller.ar ? TextDirection.rtl : TextDirection.ltr,
+          child: child!,
+        ),
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          fontFamily: 'Manrope',
+          fontFamily: controller.ar ? 'Cairo' : 'Manrope',
           scaffoldBackgroundColor: T.offWhite,
           colorScheme: ColorScheme.fromSeed(seedColor: T.mintDeep),
           useMaterial3: true,
         ),
         home: Shell(controller: controller),
+        ),
       );
 }
 
-const sections = <(IconData, String)>[
-  (Icons.home_outlined, 'Today'),
-  (Icons.point_of_sale, 'Sell'),
-  (Icons.inventory_2_outlined, 'Inventory'),
-  (Icons.receipt_long_outlined, 'Credit'),
-  (Icons.bar_chart, 'Reports'),
+const sectionIcons = <IconData>[
+  Icons.home_outlined,
+  Icons.point_of_sale,
+  Icons.inventory_2_outlined,
+  Icons.receipt_long_outlined,
+  Icons.bar_chart,
 ];
+
+List<String> sectionLabels(StoreController c) => [
+      c.t('Today', 'اليوم'),
+      c.t('Sell', 'بيع'),
+      c.t('Inventory', 'المخزون'),
+      c.t('Credit', 'الآجل'),
+      c.t('Reports', 'التقارير'),
+    ];
 
 class Shell extends StatefulWidget {
   final StoreController controller;
@@ -69,7 +86,8 @@ class _ShellState extends State<Shell> {
             1 => SellScreen(c: c, desktop: desktop),
             2 => InventoryScreen(c: c, desktop: desktop),
             3 => CreditScreen(c: c),
-            _ => ReportsScreen(c: c),
+            4 => ReportsScreen(c: c),
+            _ => SettingsScreen(c: c),
           };
           return Scaffold(
             backgroundColor: desktop ? T.backdrop : T.offWhite,
@@ -111,12 +129,12 @@ class _ShellState extends State<Shell> {
         child: Row(children: [
           const LogoMark(size: 32),
           const SizedBox(width: 10),
-          Text('Store', style: T.s(19, FontWeight.w800, T.ink)),
+          Text(c.t('Nuqta', 'نُقطة'), style: T.s(19, FontWeight.w800, T.ink)),
           const SizedBox(width: 34),
-          for (var i = 0; i < sections.length; i++) ...[
+          for (var i = 0; i < sectionIcons.length; i++) ...[
             NavPill(
-              icon: sections[i].$1,
-              label: sections[i].$2,
+              icon: sectionIcons[i],
+              label: sectionLabels(c)[i],
               active: section == i,
               dark: false,
               onTap: () => setState(() => section = i),
@@ -124,7 +142,9 @@ class _ShellState extends State<Shell> {
             const SizedBox(width: 10),
           ],
           const Spacer(),
-          if (c.demoData) const ChipOutline('Demo data'),
+          if (c.demoData) ChipOutline(c.t('Demo data', 'بيانات تجريبية')),
+          const SizedBox(width: 10),
+          _langPill(c),
           const SizedBox(width: 12),
           Container(
             width: 44,
@@ -137,7 +157,9 @@ class _ShellState extends State<Shell> {
                 const Icon(Icons.notifications_none, size: 21, color: T.ink),
           ),
           const SizedBox(width: 12),
-          Text('Owner', style: T.s(14.5, FontWeight.w700, T.ink)),
+          _gear(c),
+          const SizedBox(width: 12),
+          Text(c.t('Owner', 'المالك'), style: T.s(14.5, FontWeight.w700, T.ink)),
         ]),
       );
 
@@ -146,9 +168,11 @@ class _ShellState extends State<Shell> {
         child: Row(children: [
           const LogoMark(size: 30),
           const SizedBox(width: 9),
-          Text('Store', style: T.s(19, FontWeight.w800, T.ink)),
+          Text(c.t('Nuqta', 'نُقطة'), style: T.s(19, FontWeight.w800, T.ink)),
           const Spacer(),
-          if (c.demoData) const ChipOutline('Demo'),
+          if (c.demoData) ChipOutline(c.t('Demo', 'تجريبي')),
+          const SizedBox(width: 8),
+          _langPill(c),
           const SizedBox(width: 10),
           Container(
             width: 42,
@@ -160,7 +184,37 @@ class _ShellState extends State<Shell> {
             child:
                 const Icon(Icons.notifications_none, size: 20, color: T.ink),
           ),
+          const SizedBox(width: 8),
+          _gear(c),
         ]),
+      );
+
+  Widget _gear(StoreController c) => Material(
+        color: section == 5 ? T.yellow : Colors.white,
+        shape: CircleBorder(side: BorderSide(color: T.line)),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: () => setState(() => section = 5),
+          child: const SizedBox(
+            width: 42,
+            height: 42,
+            child: Icon(Icons.settings_outlined, size: 20, color: T.ink),
+          ),
+        ),
+      );
+
+  Widget _langPill(StoreController c) => Material(
+        color: T.ink,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          customBorder: const StadiumBorder(),
+          onTap: () => c.setArabic(!c.ar),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            child: Text(c.ar ? 'EN' : 'عربي',
+                style: T.s(12.5, FontWeight.w800, T.yellow)),
+          ),
+        ),
       );
 
   Widget _mobileBar() => Container(
@@ -177,7 +231,7 @@ class _ShellState extends State<Shell> {
           ],
         ),
         child: Row(children: [
-          for (var i = 0; i < sections.length; i++)
+          for (var i = 0; i < sectionIcons.length; i++)
             Expanded(
               child: Material(
                 color: section == i ? T.yellow : Colors.transparent,
@@ -190,11 +244,11 @@ class _ShellState extends State<Shell> {
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(sections[i].$1,
+                          Icon(sectionIcons[i],
                               size: 22,
                               color: section == i ? T.ink : Colors.white),
                           const SizedBox(height: 3),
-                          Text(sections[i].$2,
+                          Text(sectionLabels(widget.controller)[i],
                               style: T.s(10.5, FontWeight.w700,
                                   section == i ? T.ink : Colors.white)),
                         ]),

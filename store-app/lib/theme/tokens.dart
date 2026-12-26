@@ -18,18 +18,24 @@ abstract final class T {
 
   static const rShell = 36.0;
   static const rPanel = 28.0;
-  static const rCard = 24.0;
+  static const rCard = 30.0;
+
+  /// True when Arabic is active: Cairo font, no negative tracking.
+  static bool arabic = true;
+  static String logoVariant = 'base';
 
   // Manrope bundled as asset (same family google_fonts would fetch) so the
   // sample renders identically offline and in golden tests.
   static TextStyle s(double size, FontWeight w, Color c, {double h = 1.15}) =>
       TextStyle(
-        fontFamily: 'Manrope',
+        fontFamily: arabic ? 'Cairo' : 'Manrope',
+        fontFamilyFallback: const ['Manrope', 'Cairo'],
         fontSize: size,
         fontWeight: w,
         color: c,
         height: h,
-        letterSpacing: -0.2,
-        fontVariations: [FontVariation('wght', w.value.toDouble())],
+        letterSpacing: arabic ? 0 : -0.2,
+        fontVariations:
+            arabic ? null : [FontVariation('wght', w.value.toDouble())],
       );
 }
