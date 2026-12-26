@@ -30,6 +30,6 @@ abstract final class T {
         color: c,
         height: h,
         letterSpacing: -0.2,
-        fontVariations: [FontVariation('wght', (w.index + 1) * 100.0)],
+        fontVariations: [FontVariation('wght', w.value.toDouble())],
       );
 }

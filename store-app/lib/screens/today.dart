@@ -18,7 +18,7 @@ class TodayScreen extends StatelessWidget {
     return desktop ? _desktop(context, d) : _mobile(context, d);
   }
 
-  Widget _alertStrip(BuildContext context, Dashboard d, {bool dark = false}) {
+  Widget _alertStrip(BuildContext context, Dashboard d) {
     if (d.lowStock.isEmpty) return const SizedBox.shrink();
     final first = d.lowStock.first;
     return Material(
