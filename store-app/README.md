@@ -1,8 +1,9 @@
-# Store — offline store app (English main version)
+# Nuqta — offline store app (Arabic default, English included)
 
-Built on the approved Monex design system (#161B28, #F4ED5C, #3EF2C8,
-#FCF8F4, Manrope). English is the main version; Arabic later is a
-secondary translation in the same system.
+Whole-app design follows the owner's reference files token-by-token
+(warm cream #FFEDD7 on walnut #100904, bark #382416 surfaces, cork
+#40372E hairlines, driftwood #6C5F51, ember #DC5000 rare accent;
+see DESIGN-SPEC.md).
 
 ## What works
 

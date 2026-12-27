@@ -113,7 +113,7 @@ void main() {
     ];
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
-        backgroundColor: T.offWhite,
+        backgroundColor: T.walnut,
         body: Center(
           child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             for (final (id, label) in variants)
@@ -152,4 +152,24 @@ void main() {
     await expectLater(find.byType(StoreApp),
         matchesGoldenFile('../screenshots/mobile-en.png'));
   });
+
+  for (final (label, file) in [
+    ('بيع', 'sell-ar'),
+    ('الآجل', 'credit-ar'),
+    ('التقارير', 'reports-ar'),
+  ]) {
+    testWidgets('mobile $file Arabic', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final c = await tester.runAsync(seeded);
+      addTearDown(() => c!.store.db.close());
+      await tester.pumpWidget(StoreApp(controller: c!));
+      await tester.pump(const Duration(seconds: 2));
+      await tester.tap(find.text(label));
+      await tester.pump(const Duration(seconds: 2));
+      await expectLater(find.byType(StoreApp),
+          matchesGoldenFile('../screenshots/$file.png'));
+    });
+  }
 }

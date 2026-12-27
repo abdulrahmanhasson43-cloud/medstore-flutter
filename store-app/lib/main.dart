@@ -32,9 +32,84 @@ class StoreApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           fontFamily: controller.ar ? 'Cairo' : 'Manrope',
-          scaffoldBackgroundColor: T.offWhite,
-          colorScheme: ColorScheme.fromSeed(seedColor: T.mintDeep),
+          scaffoldBackgroundColor: T.walnut,
+          brightness: Brightness.dark,
+          colorScheme: const ColorScheme.dark(
+            primary: T.cream,
+            onPrimary: T.walnut,
+            secondary: T.bark,
+            onSecondary: T.cream,
+            surface: T.walnut,
+            onSurface: T.cream,
+            error: T.ember,
+          ),
           useMaterial3: true,
+          // No shadow elevation anywhere: depth is walnut -> bark only.
+          cardTheme: const CardThemeData(
+            color: T.bark,
+            elevation: 0,
+            margin: EdgeInsets.only(bottom: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              side: BorderSide(color: T.cork),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              backgroundColor: T.bark,
+              foregroundColor: T.cream,
+              side: const BorderSide(color: T.cork),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(36)),
+              textStyle: T.s(14, FontWeight.w500, T.cream),
+            ),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: OutlinedButton.styleFrom(
+              foregroundColor: T.cream,
+              side: const BorderSide(color: T.cream),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(22.5)),
+              textStyle: T.s(14, FontWeight.w500, T.cream),
+            ),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: TextButton.styleFrom(
+              foregroundColor: T.cream,
+              textStyle: T.s(14, FontWeight.w500, T.cream),
+            ),
+          ),
+          chipTheme: ChipThemeData(
+            backgroundColor: Colors.transparent,
+            selectedColor: T.bark,
+            side: const BorderSide(color: T.cream),
+            labelStyle: T.s(13, FontWeight.w500, T.cream),
+            shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(22.5)),
+          ),
+          dialogTheme: const DialogThemeData(
+            backgroundColor: T.walnut,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              side: BorderSide(color: T.cork),
+            ),
+          ),
+          switchTheme: SwitchThemeData(
+            trackOutlineColor:
+                const WidgetStatePropertyAll(Colors.transparent),
+            thumbColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.selected) ? T.cream : T.driftwood),
+            trackColor: WidgetStateProperty.resolveWith(
+                (s) => s.contains(WidgetState.selected) ? T.bark : T.cork),
+          ),
+          dividerTheme: const DividerThemeData(color: T.cork, thickness: 1),
+          iconTheme: const IconThemeData(color: T.cream),
+          listTileTheme: const ListTileThemeData(
+            iconColor: T.cream,
+            textColor: T.cream,
+          ),
         ),
         home: Shell(controller: controller),
         ),
@@ -50,11 +125,11 @@ const sectionIcons = <IconData>[
 ];
 
 List<String> sectionLabels(StoreController c) => [
-      c.t('Today', 'اليوم'),
-      c.t('Sell', 'بيع'),
-      c.t('Inventory', 'المخزون'),
-      c.t('Credit', 'الآجل'),
-      c.t('Reports', 'التقارير'),
+      c.t('TODAY', 'اليوم'),
+      c.t('SELL', 'بيع'),
+      c.t('INVENTORY', 'المخزون'),
+      c.t('CREDIT', 'الآجل'),
+      c.t('REPORTS', 'التقارير'),
     ];
 
 class Shell extends StatefulWidget {
@@ -90,26 +165,17 @@ class _ShellState extends State<Shell> {
             _ => SettingsScreen(c: c),
           };
           return Scaffold(
-            backgroundColor: desktop ? T.backdrop : T.offWhite,
+            backgroundColor: T.walnut,
             body: SafeArea(
               child: desktop
                   ? Center(
                       child: Container(
-                        margin: const EdgeInsets.all(28),
                         constraints: const BoxConstraints(
                             maxWidth: 1380, maxHeight: 1020),
-                        decoration: BoxDecoration(
-                          color: T.offWhite,
-                          borderRadius: BorderRadius.circular(T.rShell),
-                          border: Border.all(color: T.ink, width: 2.5),
-                        ),
-                        child: ClipRRect(
-                          borderRadius: BorderRadius.circular(T.rShell),
-                          child: Column(children: [
-                            _desktopHeader(c),
-                            Expanded(child: body),
-                          ]),
-                        ),
+                        child: Column(children: [
+                          _desktopHeader(c),
+                          Expanded(child: body),
+                        ]),
                       ),
                     )
                   : Column(children: [
@@ -129,7 +195,7 @@ class _ShellState extends State<Shell> {
         child: Row(children: [
           const LogoMark(size: 32),
           const SizedBox(width: 10),
-          Text(c.t('Nuqta', 'نُقطة'), style: T.s(19, FontWeight.w800, T.ink)),
+          Text(c.t('NUQTA', 'نُقطة'), style: T.s(14, FontWeight.w500, T.cream)),
           const SizedBox(width: 34),
           for (var i = 0; i < sectionIcons.length; i++) ...[
             NavPill(
@@ -151,15 +217,15 @@ class _ShellState extends State<Shell> {
             height: 44,
             decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: T.line),
-                color: Colors.white),
-            child:
-                const Icon(Icons.notifications_none, size: 21, color: T.ink),
+                border: Border.all(color: T.cream),
+                color: Colors.transparent),
+            child: const Icon(Icons.notifications_none,
+                size: 21, color: T.cream),
           ),
           const SizedBox(width: 12),
           _gear(c),
           const SizedBox(width: 12),
-          Text(c.t('Owner', 'المالك'), style: T.s(14.5, FontWeight.w700, T.ink)),
+          Text(c.t('OWNER', 'المالك'), style: T.s(12, FontWeight.w500, T.cream)),
         ]),
       );
 
@@ -168,7 +234,7 @@ class _ShellState extends State<Shell> {
         child: Row(children: [
           const LogoMark(size: 30),
           const SizedBox(width: 9),
-          Text(c.t('Nuqta', 'نُقطة'), style: T.s(19, FontWeight.w800, T.ink)),
+          Text(c.t('NUQTA', 'نُقطة'), style: T.s(14, FontWeight.w500, T.cream)),
           const Spacer(),
           if (c.demoData) ChipOutline(c.t('Demo', 'تجريبي')),
           const SizedBox(width: 8),
@@ -179,10 +245,10 @@ class _ShellState extends State<Shell> {
             height: 42,
             decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: T.line),
-                color: Colors.white),
-            child:
-                const Icon(Icons.notifications_none, size: 20, color: T.ink),
+                border: Border.all(color: T.cream),
+                color: Colors.transparent),
+            child: const Icon(Icons.notifications_none,
+                size: 20, color: T.cream),
           ),
           const SizedBox(width: 8),
           _gear(c),
@@ -190,72 +256,86 @@ class _ShellState extends State<Shell> {
       );
 
   Widget _gear(StoreController c) => Material(
-        color: section == 5 ? T.yellow : Colors.white,
-        shape: CircleBorder(side: BorderSide(color: T.line)),
+        color: section == 5 ? T.bark : Colors.transparent,
+        shape: const CircleBorder(side: BorderSide(color: T.cream)),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: () => setState(() => section = 5),
           child: const SizedBox(
             width: 42,
             height: 42,
-            child: Icon(Icons.settings_outlined, size: 20, color: T.ink),
+            child: Icon(Icons.settings_outlined, size: 20, color: T.cream),
           ),
         ),
       );
 
   Widget _langPill(StoreController c) => Material(
-        color: T.ink,
-        shape: const StadiumBorder(),
+        color: Colors.transparent,
+        shape: const StadiumBorder(side: BorderSide(color: T.cream)),
         child: InkWell(
           customBorder: const StadiumBorder(),
           onTap: () => c.setArabic(!c.ar),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Text(c.ar ? 'EN' : 'عربي',
-                style: T.s(12.5, FontWeight.w800, T.yellow)),
+                style: T.s(12.5, FontWeight.w500, T.cream)),
           ),
         ),
       );
 
   Widget _mobileBar() => Container(
-        margin: const EdgeInsets.fromLTRB(14, 6, 14, 14),
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-        decoration: BoxDecoration(
-          color: T.ink,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-                color: T.ink.withValues(alpha: .25),
-                blurRadius: 18,
-                offset: const Offset(0, 8)),
-          ],
+        decoration: const BoxDecoration(
+          color: T.walnut,
+          border: Border(top: BorderSide(color: T.cork)),
         ),
+        padding: const EdgeInsets.fromLTRB(6, 8, 6, 10),
         child: Row(children: [
           for (var i = 0; i < sectionIcons.length; i++)
             Expanded(
-              child: Material(
-                color: section == i ? T.yellow : Colors.transparent,
-                borderRadius: BorderRadius.circular(20),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () => setState(() => section = i),
-                  child: SizedBox(
-                    height: 56,
-                    child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(sectionIcons[i],
-                              size: 22,
-                              color: section == i ? T.ink : Colors.white),
-                          const SizedBox(height: 3),
-                          Text(sectionLabels(widget.controller)[i],
-                              style: T.s(10.5, FontWeight.w700,
-                                  section == i ? T.ink : Colors.white)),
-                        ]),
-                  ),
+              child: InkWell(
+                onTap: () => setState(() => section = i),
+                child: SizedBox(
+                  height: 52,
+                  child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(sectionIcons[i],
+                            size: 21,
+                            color: section == i ? T.cream : T.driftwood),
+                        const SizedBox(height: 4),
+                        Text(sectionLabels(widget.controller)[i],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: T.s(10, FontWeight.w500,
+                                section == i ? T.cream : T.driftwood)),
+                        const SizedBox(height: 3),
+                        // Active nav: dashed underline, per the files.
+                        CustomPaint(
+                          size: const Size(26, 1),
+                          painter: _DashedLine(
+                              section == i ? T.cream : Colors.transparent),
+                        ),
+                      ]),
                 ),
               ),
             ),
         ]),
       );
+}
+
+class _DashedLine extends CustomPainter {
+  final Color color;
+  const _DashedLine(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (double x = 0; x < size.width; x += 6) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 3.5, 0), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedLine old) => old.color != color;
 }

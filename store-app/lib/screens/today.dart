@@ -40,8 +40,8 @@ class TodayScreen extends StatelessWidget {
     if (d.lowStock.isEmpty) return const SizedBox.shrink();
     final first = d.lowStock.first;
     return Material(
-      color: T.pink,
-      borderRadius: BorderRadius.circular(999),
+      color: T.bark,
+      borderRadius: BorderRadius.circular(36),
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
         onTap: () => go(2),
@@ -51,7 +51,7 @@ class TodayScreen extends StatelessWidget {
             children: [
               const Icon(
                 Icons.warning_amber_rounded,
-                color: Colors.white,
+                color: T.ember,
                 size: 20,
               ),
               const SizedBox(width: 10),
@@ -66,14 +66,14 @@ class TodayScreen extends StatelessWidget {
                           '${d.lowStock.length} low on stock — ${first.name} ${first.stock} left',
                           '${d.lowStock.length} قرب يخلص — ${first.name} فاضل ${first.stock}',
                         ),
-                  style: T.s(13.5, FontWeight.w700, Colors.white),
+                  style: T.s(13.5, FontWeight.w700, T.cream),
                 ),
               ),
               Text(
                 c.t('Order', 'اطلب'),
-                style: T.s(13.5, FontWeight.w800, Colors.white),
+                style: T.s(13.5, FontWeight.w800, T.cream),
               ),
-              const Icon(Icons.chevron_right, color: Colors.white, size: 18),
+              const Icon(Icons.chevron_right, color: T.cream, size: 18),
             ],
           ),
         ),
@@ -88,8 +88,9 @@ class TodayScreen extends StatelessWidget {
   }) => Container(
     padding: EdgeInsets.all(compact ? 15 : 20),
     decoration: BoxDecoration(
-      color: T.yellow,
+      color: T.bark,
       borderRadius: BorderRadius.circular(T.rCard),
+      border: Border.all(color: T.cork),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -97,7 +98,7 @@ class TodayScreen extends StatelessWidget {
         Row(
           children: [
             Text(
-              c.t('Sales today', 'مبيعات النهاردة'),
+              c.t('SALES TODAY', 'مبيعات النهاردة'),
               style: T.s(15, FontWeight.w600, T.ink),
             ),
             const Spacer(),
@@ -129,14 +130,15 @@ class TodayScreen extends StatelessWidget {
   Widget _goalCard(Dashboard d) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: T.yellow,
+      color: T.bark,
       borderRadius: BorderRadius.circular(T.rCard),
+      border: Border.all(color: T.cork),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          c.t('Month goal', 'هدف الشهر'),
+          c.t('MONTH GOAL', 'هدف الشهر'),
           style: T.s(14, FontWeight.w600, T.ink),
         ),
         const SizedBox(height: 4),
@@ -175,7 +177,7 @@ class TodayScreen extends StatelessWidget {
   }) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
     decoration: BoxDecoration(
-      color: dark ? T.cardDark : T.ink,
+      color: T.bark,
       borderRadius: BorderRadius.circular(999),
     ),
     child: Row(
@@ -231,7 +233,7 @@ class TodayScreen extends StatelessWidget {
     final paid = d.week.fold(0, (a, x) => a + x.cash);
     final credit = d.week.fold(0, (a, x) => a + x.credit);
     final exp = d.week.fold(0, (a, x) => a + x.expenses);
-    final ink = dark ? Colors.white : T.ink;
+    final ink = T.cream;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -240,7 +242,7 @@ class TodayScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 10),
               child: Text(
-                c.t('Week', 'الأسبوع'),
+                c.t('WEEK', 'الأسبوع'),
                 style: T.s(16, FontWeight.w800, ink),
               ),
             ),
@@ -249,7 +251,7 @@ class TodayScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               decoration: BoxDecoration(
                 border: Border.all(
-                  color: dark ? Colors.white24 : T.ink.withValues(alpha: .25),
+                  color: dark ? T.cork : T.ink.withValues(alpha: .25),
                 ),
                 borderRadius: BorderRadius.circular(999),
               ),
@@ -270,9 +272,9 @@ class TodayScreen extends StatelessWidget {
             'لسه مفيش حركة الأسبوع ده.',
           ),
           slices: [
-            WeekSlice(c.t('Paid', 'مدفوع'), paid, T.mint),
-            WeekSlice(c.t('Credit', 'آجل'), credit, T.yellow),
-            WeekSlice(c.t('Expenses', 'مصروفات'), exp, T.pink),
+            WeekSlice(c.t('PAID', 'مدفوع'), paid, T.cream),
+            WeekSlice(c.t('CREDIT', 'آجل'), credit, T.driftwood),
+            WeekSlice(c.t('EXPENSES', 'مصروفات'), exp, T.ember),
           ],
         ),
       ],
@@ -282,7 +284,7 @@ class TodayScreen extends StatelessWidget {
   Widget _lastSales(Dashboard d) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: T.bark,
       borderRadius: BorderRadius.circular(T.rCard),
       border: Border.all(color: T.line),
     ),
@@ -294,13 +296,13 @@ class TodayScreen extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 10),
               child: Text(
-                c.t('Latest invoices', 'آخر فواتير'),
+                c.t('LATEST INVOICES', 'آخر فواتير'),
                 style: T.s(16, FontWeight.w800, T.ink),
               ),
             ),
             const Spacer(),
             Material(
-              color: T.ink,
+              color: T.bark,
               shape: const StadiumBorder(),
               child: InkWell(
                 customBorder: const StadiumBorder(),
@@ -312,7 +314,7 @@ class TodayScreen extends StatelessWidget {
                   ),
                   child: Text(
                     c.t('View all', 'عرض الكل'),
-                    style: T.s(12, FontWeight.w700, Colors.white),
+                    style: T.s(12, FontWeight.w700, T.cream),
                   ),
                 ),
               ),
@@ -341,8 +343,8 @@ class TodayScreen extends StatelessWidget {
                   height: 40,
                   decoration: BoxDecoration(
                     color: !s.payments.any((x) => x.method == Pay.credit)
-                        ? const Color(0xFFDFF7EE)
-                        : const Color(0xFFFCE7F1),
+                        ? T.bark
+                        : T.bark,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Icon(
@@ -380,31 +382,32 @@ class TodayScreen extends StatelessWidget {
   Widget _decisionCard(Dashboard d) => Container(
     padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: T.ink,
+      color: T.bark,
       borderRadius: BorderRadius.circular(T.rCard),
+      border: Border.all(color: T.cork),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            const Icon(Icons.calculate_outlined, color: T.mint, size: 19),
+            const Icon(Icons.calculate_outlined, color: T.ember, size: 19),
             const SizedBox(width: 8),
             Text(
-              c.t('Decision of the day', 'قرار النهاردة'),
-              style: T.s(13, FontWeight.w700, T.mint),
+              c.t('DECISION OF THE DAY', 'قرار النهاردة'),
+              style: T.s(13, FontWeight.w500, T.ember),
             ),
           ],
         ),
         const SizedBox(height: 10),
         Text(
           c.ar ? d.decisionTitleAr : d.decisionTitle,
-          style: T.s(19, FontWeight.w800, Colors.white),
+          style: T.s(19, FontWeight.w800, T.cream),
         ),
         const SizedBox(height: 6),
         Text(
           c.ar ? d.decisionBodyAr : d.decisionBody,
-          style: T.s(13, FontWeight.w500, const Color(0xFFC9CDD6), h: 1.45),
+          style: T.s(13, FontWeight.w500, T.driftwood, h: 1.45),
         ),
         const Spacer(),
         Text(
@@ -431,10 +434,7 @@ class TodayScreen extends StatelessWidget {
             flex: 58,
             child: Container(
               padding: const EdgeInsets.all(22),
-              decoration: BoxDecoration(
-                color: T.panel,
-                borderRadius: BorderRadius.circular(T.rPanel),
-              ),
+              decoration: const BoxDecoration(color: Colors.transparent),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -452,7 +452,7 @@ class TodayScreen extends StatelessWidget {
                           child: _flowCard(
                             c.t('Income this month', 'دخل الشهر'),
                             d.monthSales,
-                            T.mint,
+                            T.cream,
                             dark: true,
                           ),
                         ),
@@ -462,7 +462,7 @@ class TodayScreen extends StatelessWidget {
                           child: _flowCard(
                             c.t('Expenses this month', 'مصروفات الشهر'),
                             -d.monthExpenses,
-                            T.pink,
+                            T.ember,
                             dark: true,
                           ),
                         ),
@@ -496,7 +496,7 @@ class TodayScreen extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: T.bark,
                       borderRadius: BorderRadius.circular(T.rCard),
                       border: Border.all(color: T.line),
                     ),
@@ -504,7 +504,7 @@ class TodayScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          c.t('Credit outside', 'آجل بره'),
+                          c.t('CREDIT OUTSIDE', 'آجل بره'),
                           style: T.s(16, FontWeight.w800, T.ink),
                         ),
                         const SizedBox(height: 12),
@@ -523,7 +523,7 @@ class TodayScreen extends StatelessWidget {
                         const Spacer(),
                         FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: T.ink,
+                            backgroundColor: T.bark,
                             minimumSize: const Size.fromHeight(50),
                             shape: const StadiumBorder(),
                           ),
@@ -572,18 +572,18 @@ class TodayScreen extends StatelessWidget {
                       children: [
                         Expanded(
                           child: _flowCard(
-                            c.t('Income', 'الدخل'),
+                            c.t('INCOME', 'الدخل'),
                             d.monthSales,
-                            T.mint,
+                            T.cream,
                             dark: false,
                           ),
                         ),
                         const SizedBox(height: 10),
                         Expanded(
                           child: _flowCard(
-                            c.t('Expenses', 'المصروفات'),
+                            c.t('EXPENSES', 'المصروفات'),
                             -d.monthExpenses,
-                            T.pink,
+                            T.ember,
                             dark: false,
                           ),
                         ),
@@ -606,7 +606,7 @@ class TodayScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsetsDirectional.only(start: 10),
                       child: Text(
-                        c.t('Latest invoices', 'آخر فواتير'),
+                        c.t('LATEST INVOICES', 'آخر فواتير'),
                         style: T.s(15.5, FontWeight.w800, T.ink),
                       ),
                     ),
@@ -631,8 +631,8 @@ class TodayScreen extends StatelessWidget {
                           decoration: BoxDecoration(
                             color:
                                 !s.payments.any((x) => x.method == Pay.credit)
-                                ? const Color(0xFFDFF7EE)
-                                : const Color(0xFFFCE7F1),
+                                ? T.bark
+                                : T.bark,
                             borderRadius: BorderRadius.circular(999),
                           ),
                           child: Icon(

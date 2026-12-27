@@ -26,32 +26,32 @@ class _LogoPainter extends CustomPainter {
     // Nuqta family: the bowl of noon in mint is always the hero; the
     // yellow dot becomes the season (crescent, sun, snow, star...).
     final arc = Paint()
-      ..color = T.mintDeep
+      ..color = T.cream
       ..style = PaintingStyle.stroke
       ..strokeWidth = w * .17
       ..strokeCap = StrokeCap.round;
     canvas.drawArc(Rect.fromLTWH(w * .10, h * .08, w * .80, h * .80),
         -0.6, 4.35, false, arc);
     final dot = Offset(w * .50, h * .42);
-    final yellow = Paint()..color = T.yellow;
+    final yellow = Paint()..color = T.ember;
     switch (variant) {
       case 'ramadan':
         // Crescent: yellow circle bitten by background-coloured circle.
         canvas.drawCircle(dot, w * .17, yellow);
         canvas.drawCircle(Offset(dot.dx + w * .09, dot.dy - w * .05),
-            w * .14, Paint()..color = T.offWhite);
+            w * .14, Paint()..color = T.walnut);
         _star(canvas, Offset(w * .72, h * .20), w * .07, yellow);
       case 'eid_fitr':
         canvas.drawCircle(dot, w * .13, yellow);
         _star(canvas, Offset(w * .26, h * .16), w * .08, yellow);
         _star(canvas, Offset(w * .74, h * .16), w * .08, yellow);
         _star(canvas, Offset(w * .50, h * .12), w * .06,
-            Paint()..color = T.mint);
+            Paint()..color = T.cream);
       case 'eid_adha':
         canvas.drawCircle(dot, w * .13, yellow);
         // Small crescent horns above the dot.
         final horn = Paint()
-          ..color = T.yellow
+          ..color = T.ember
           ..style = PaintingStyle.stroke
           ..strokeWidth = w * .055
           ..strokeCap = StrokeCap.round;
@@ -62,7 +62,7 @@ class _LogoPainter extends CustomPainter {
       case 'summer':
         canvas.drawCircle(dot, w * .13, yellow);
         final ray = Paint()
-          ..color = T.yellow
+          ..color = T.ember
           ..strokeWidth = w * .05
           ..strokeCap = StrokeCap.round;
         for (var i = 0; i < 8; i++) {
@@ -75,7 +75,7 @@ class _LogoPainter extends CustomPainter {
       case 'winter':
         // Snowflake dot in pale blue.
         final snow = Paint()
-          ..color = const Color(0xFF7FC8E8)
+          ..color = T.cream
           ..strokeWidth = w * .05
           ..strokeCap = StrokeCap.round;
         for (var i = 0; i < 6; i++) {
@@ -83,14 +83,14 @@ class _LogoPainter extends CustomPainter {
           canvas.drawLine(dot,
               dot + Offset(w * .17 * _cos(a), w * .17 * _sin(a)), snow);
         }
-        canvas.drawCircle(dot, w * .05, Paint()..color = Colors.white);
+        canvas.drawCircle(dot, w * .05, Paint()..color = T.cream);
       case 'new_year':
         canvas.drawCircle(dot, w * .13, yellow);
         for (final (dx, dy, color) in [
-          (.24, .14, T.pink),
-          (.76, .14, T.mint),
-          (.34, .06, T.yellow),
-          (.66, .06, T.pink),
+          (.24, .14, T.ember),
+          (.76, .14, T.cream),
+          (.34, .06, T.ember),
+          (.66, .06, T.driftwood),
         ]) {
           canvas.drawCircle(
               Offset(w * dx, h * dy), w * .045, Paint()..color = color);
@@ -124,6 +124,8 @@ class _LogoPainter extends CustomPainter {
   bool shouldRepaint(covariant _LogoPainter old) => old.variant != variant;
 }
 
+/// Navigation as underline text links (files): transparent, cream,
+/// weight 500 uppercase; active item carries a dashed underline.
 class NavPill extends StatelessWidget {
   final IconData icon;
   final String label;
@@ -139,43 +141,65 @@ class NavPill extends StatelessWidget {
       this.dark = true});
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: active
-          ? T.yellow
-          : (dark ? Colors.transparent : T.offWhite),
-      shape: StadiumBorder(
-          side: BorderSide(
-              color: active
-                  ? T.yellow
-                  : (dark ? const Color(0xFF2A3040) : T.line))),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
-          child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 17, color: active ? T.ink : (dark ? Colors.white : T.ink)),
-            const SizedBox(width: 7),
-            Text(label,
-                style: T.s(13.5, FontWeight.w600,
-                    active ? T.ink : (dark ? Colors.white : T.ink))),
+    final color = active ? T.cream : T.driftwood;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 16, color: color),
+            const SizedBox(width: 6),
+            Text(label, style: T.s(12, FontWeight.w500, color)),
           ]),
-        ),
+          const SizedBox(height: 4),
+          CustomPaint(
+            size: const Size(30, 1),
+            painter: DashedLinePainter(active ? T.cream : Colors.transparent),
+          ),
+        ]),
       ),
     );
   }
 }
 
+/// 1px dashed hairline (cork/driftwood) — the files' section divider.
+class DashedLinePainter extends CustomPainter {
+  final Color color;
+  const DashedLinePainter(this.color);
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1;
+    for (double x = 0; x < size.width; x += 7) {
+      canvas.drawLine(Offset(x, 0), Offset(x + 4, 0), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(DashedLinePainter old) => old.color != color;
+}
+
+class DashedDivider extends StatelessWidget {
+  const DashedDivider({super.key});
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: const Size(double.infinity, 1),
+        painter: const DashedLinePainter(T.cork),
+      );
+}
+
 class ChipOutline extends StatelessWidget {
   final String text;
   final Color color;
-  const ChipOutline(this.text, {super.key, this.color = T.ink});
+  const ChipOutline(this.text, {super.key, this.color = T.cream});
   @override
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: color.withValues(alpha: .45)),
+          borderRadius: BorderRadius.circular(22.5),
+          border: Border.all(color: color),
         ),
         child: Text(text, style: T.s(11.5, FontWeight.w600, color)),
       );
@@ -185,7 +209,7 @@ class ChipOutline extends StatelessWidget {
 class LineWave extends StatelessWidget {
   final double height;
   final Color color;
-  const LineWave({super.key, this.height = 90, this.color = T.ink});
+  const LineWave({super.key, this.height = 90, this.color = T.cream});
   @override
   Widget build(BuildContext context) => CustomPaint(
         size: Size(double.infinity, height),
@@ -242,12 +266,12 @@ class _HatchPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size,
-        Paint()..color = const Color(0xFFE3DFA8));
+        Paint()..color = T.cork);
     final w = size.width * progress;
     canvas.save();
     canvas.clipRect(Rect.fromLTWH(0, 0, w, size.height));
     final paint = Paint()
-      ..color = T.ink
+      ..color = T.cream
       ..strokeWidth = 3;
     for (double x = -size.height; x < w; x += 7) {
       canvas.drawLine(
@@ -298,7 +322,7 @@ class StackedBars extends StatelessWidget {
                   bottom: chartH * f,
                   child: Container(
                       height: 1,
-                      color: Colors.white.withValues(alpha: f == 0 ? .18 : .07)),
+                      color: T.cream.withValues(alpha: f == 0 ? .18 : .07)),
                 ),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -321,7 +345,7 @@ class StackedBars extends StatelessWidget {
                   style: T.s(
                       compact ? 10.5 : 11.5,
                       isToday(d.day) ? FontWeight.w800 : FontWeight.w500,
-                      isToday(d.day) ? T.yellow : T.greyText),
+                      isToday(d.day) ? T.cream : T.driftwood),
                 ),
               ),
           ]),
@@ -336,9 +360,9 @@ class StackedBars extends StatelessWidget {
     final t = ((grow - index * 0.045) / (1 - index * 0.045)).clamp(0.0, 1.0);
     final barH = d.total == 0 ? 0.0 : chartH * (d.total / maxTotal) * t;
     final parts = <(int, Color)>[
-      if (d.cash > 0) (d.cash, T.mint),
-      if (d.credit > 0) (d.credit, T.yellow),
-      if (d.expenses > 0) (d.expenses, T.pink),
+      if (d.cash > 0) (d.cash, T.cream),
+      if (d.credit > 0) (d.credit, T.driftwood),
+      if (d.expenses > 0) (d.expenses, T.ember),
     ];
     // Segment heights sum exactly to barH (2px seams between parts);
     // a tiny part keeps a 5px minimum taken from the largest part.
@@ -363,10 +387,10 @@ class StackedBars extends StatelessWidget {
         width: barW,
         height: chartH,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: today ? .07 : .04),
+          color: T.cream.withValues(alpha: today ? .07 : .04),
           borderRadius: BorderRadius.circular(12),
           border: today
-              ? Border.all(color: T.yellow.withValues(alpha: .35))
+              ? Border.all(color: T.cream.withValues(alpha: .35))
               : null,
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
@@ -401,7 +425,7 @@ class LegendDot extends StatelessWidget {
             height: 9,
             decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         const SizedBox(width: 6),
-        Text(label, style: T.s(12, FontWeight.w600, Colors.white)),
+        Text(label, style: T.s(12, FontWeight.w500, T.cream)),
       ]);
 }
 
@@ -460,7 +484,7 @@ class PickerField<V> extends StatelessWidget {
   Future<void> _open(BuildContext context) async {
     final picked = await showModalBottomSheet<V>(
       context: context,
-      backgroundColor: T.offWhite,
+      backgroundColor: T.walnut,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(34))),
       builder: (context) => SafeArea(
@@ -471,7 +495,7 @@ class PickerField<V> extends StatelessWidget {
                 width: 46,
                 height: 5,
                 decoration: BoxDecoration(
-                    color: T.line, borderRadius: BorderRadius.circular(999))),
+                    color: T.cork, borderRadius: BorderRadius.circular(999))),
             const SizedBox(height: 14),
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -484,10 +508,10 @@ class PickerField<V> extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Material(
-                      color: text == valueLabel ? T.yellow : Colors.white,
+                      color: text == valueLabel ? T.bark : Colors.transparent,
                       shape: StadiumBorder(
                           side: BorderSide(
-                              color: text == valueLabel ? T.yellow : T.line)),
+                              color: text == valueLabel ? T.bark : T.cork)),
                       child: InkWell(
                         customBorder: const StadiumBorder(),
                         onTap: () => Navigator.pop(context, value),
@@ -503,7 +527,7 @@ class PickerField<V> extends StatelessWidget {
                             ),
                             if (text == valueLabel)
                               const Icon(Icons.check_circle,
-                                  color: T.ink, size: 20),
+                                  color: T.cream, size: 20),
                           ]),
                         ),
                       ),
@@ -520,10 +544,13 @@ class PickerField<V> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-        color: Colors.white,
-        shape: StadiumBorder(side: BorderSide(color: T.line)),
+        color: Colors.transparent,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22.5),
+            side: const BorderSide(color: T.cream)),
         child: InkWell(
-          customBorder: const StadiumBorder(),
+          customBorder: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(22.5)),
           onTap: () => _open(context),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
@@ -549,9 +576,9 @@ class PickerField<V> extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: const BoxDecoration(
-                    color: T.yellow, shape: BoxShape.circle),
+                    color: T.bark, shape: BoxShape.circle),
                 child: const Icon(Icons.keyboard_arrow_down_rounded,
-                    color: T.ink, size: 20),
+                    color: T.cream, size: 20),
               ),
             ]),
           ),
@@ -562,13 +589,13 @@ class PickerField<V> extends StatelessWidget {
 void showStoreError(BuildContext context, Object e) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(e is StoreException ? e.message : '$e'),
-    backgroundColor: T.pink,
+    backgroundColor: T.bark,
   ));
 }
 
 void showStoreOk(BuildContext context, String msg) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(
     content: Text(msg),
-    backgroundColor: T.ink,
+    backgroundColor: T.bark,
   ));
 }

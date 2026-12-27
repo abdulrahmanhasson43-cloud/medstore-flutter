@@ -112,8 +112,8 @@ class _WeekDonutState extends State<WeekDonut>
 
   @override
   Widget build(BuildContext context) {
-    final ink = widget.dark ? Colors.white : T.ink;
-    final sub = widget.dark ? const Color(0xFFC9CDD6) : T.greyText;
+    final ink = T.cream;
+    final sub = widget.dark ? T.driftwood : T.greyText;
     final d = widget.diameter;
     return Column(
       children: [
@@ -165,7 +165,7 @@ class _WeekDonutState extends State<WeekDonut>
                         grow: grow,
                         tilt: _tilt,
                         dark: widget.dark,
-                        percentStyle: (c) => T.s(13, FontWeight.w800, c),
+                        percentStyle: (c) => T.s(13, FontWeight.w500, c),
                       ),
                     ),
                   ),
@@ -201,20 +201,10 @@ class _WeekDonutState extends State<WeekDonut>
     height: 64,
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
     decoration: BoxDecoration(
-      color: widget.dark ? Colors.white.withValues(alpha: .07) : Colors.white,
+      // Amount pills: bark surface, cork hairline, no shadow (files).
+      color: T.bark,
       borderRadius: BorderRadius.circular(999),
-      border: Border.all(
-        color: widget.dark
-            ? Colors.white24
-            : _warmCream.withValues(alpha: .9),
-      ),
-      boxShadow: [
-        BoxShadow(
-          color: _walnut.withValues(alpha: widget.dark ? .35 : .08),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
+      border: Border.all(color: T.cork),
     ),
     child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -228,13 +218,6 @@ class _WeekDonutState extends State<WeekDonut>
               decoration: BoxDecoration(
                 color: s.color,
                 shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: s.color.withValues(alpha: .45),
-                    blurRadius: 6,
-                    offset: const Offset(0, 2),
-                  ),
-                ],
               ),
             ),
             const SizedBox(width: 6),
@@ -313,12 +296,12 @@ class _DiscPainter extends CustomPainter {
       canvas.drawCircle(
         center + const Offset(0, depth * .6),
         radius,
-        Paint()..color = (dark ? Colors.white : T.ink).withValues(alpha: .10),
+        Paint()..color = T.cream.withValues(alpha: .10),
       );
       canvas.drawCircle(
         center,
         radius,
-        Paint()..color = (dark ? Colors.white : T.ink).withValues(alpha: .07),
+        Paint()..color = T.cream.withValues(alpha: .07),
       );
       return;
     }
@@ -410,8 +393,8 @@ class _DiscPainter extends CustomPainter {
         ..shader = RadialGradient(
           center: const Alignment(.25, -.35),
           colors: [
-            dark ? const Color(0xFF232838) : const Color(0xFFFFF6E8),
-            dark ? const Color(0xFF141927) : const Color(0xFFF3E7D3),
+            T.bark,
+            T.walnut,
           ],
         ).createShader(wellRect),
     );
@@ -475,14 +458,12 @@ class _DiscPainter extends CustomPainter {
       final small = sweep < 0.42;
       final r = small ? radius + 14 : radius * .775;
       final pos = center + Offset(math.cos(mid) * r, math.sin(mid) * r);
-      final onPink = s.color == T.pink;
+      final onCream = s.color == T.cream;
       final tp = TextPainter(
         text: TextSpan(
           text: '$pct%',
           style: percentStyle(
-            small
-                ? (dark ? Colors.white : T.ink)
-                : (onPink ? Colors.white : T.ink),
+            small ? T.cream : (onCream ? T.walnut : T.cream),
           ),
         ),
         textDirection: TextDirection.ltr,

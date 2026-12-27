@@ -10,20 +10,22 @@ import '../state/store_controller.dart';
 import '../theme/tokens.dart';
 import '../widgets/components.dart';
 
+/// Input per the files: underline only, transparent fill, 1px cream
+/// bottom border, radius 0 — no boxes, just a line.
 InputDecoration fieldDeco(String label, {String? hint}) => InputDecoration(
       labelText: label,
       hintText: hint,
-      filled: true,
-      fillColor: Colors.white,
+      filled: false,
       floatingLabelBehavior: FloatingLabelBehavior.never,
-      contentPadding:
-          const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: T.line)),
-      enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: T.line)),
+      labelStyle: T.s(14, FontWeight.w500, T.driftwood).copyWith(inherit: true),
+      hintStyle: T.s(14, FontWeight.w400, T.driftwood).copyWith(inherit: true),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 14),
+      border: const UnderlineInputBorder(
+          borderSide: BorderSide(color: T.cream)),
+      enabledBorder: const UnderlineInputBorder(
+          borderSide: BorderSide(color: T.cork)),
+      focusedBorder: const UnderlineInputBorder(
+          borderSide: BorderSide(color: T.cream)),
     );
 
 Future<void> guard(BuildContext context, Future<void> Function() fn,
@@ -124,10 +126,10 @@ class _SellScreenState extends State<SellScreen> {
         final pr = shown[i];
         final inCart = cart[pr.id] ?? 0;
         return Material(
-          color: inCart > 0 ? T.yellow : Colors.white,
-          borderRadius: BorderRadius.circular(20),
+          color: T.bark,
+          borderRadius: BorderRadius.circular(12),
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(12),
             onTap: pr.stock == 0
                 ? null
                 : () => setState(() {
@@ -136,7 +138,7 @@ class _SellScreenState extends State<SellScreen> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(color: T.line)),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -150,9 +152,9 @@ class _SellScreenState extends State<SellScreen> {
                       if (inCart > 0)
                         CircleAvatar(
                             radius: 13,
-                            backgroundColor: T.ink,
+                            backgroundColor: T.cream,
                             child: Text('$inCart',
-                                style: T.s(12, FontWeight.w800, T.yellow))),
+                                style: T.s(12, FontWeight.w500, T.walnut))),
                     ]),
                     const SizedBox(height: 4),
                     Text(
@@ -160,7 +162,7 @@ class _SellScreenState extends State<SellScreen> {
                             'Shelf ${pr.shelf ?? '-'} · ${pr.stock} left${pr.discountPercent != null ? ' · -${pr.discountPercent}%' : ''}',
                             'رف ${pr.shelf ?? '-'} · فاضل ${pr.stock}${pr.discountPercent != null ? ' · -${pr.discountPercent}%' : ''}'),
                         style: T.s(12, FontWeight.w600,
-                            pr.lowStock ? T.pink : T.greyText)),
+                            pr.lowStock ? T.ember : T.driftwood)),
                     const Spacer(),
                     Row(children: [
                       if (pr.compareAtPrice != null) ...[
@@ -195,15 +197,15 @@ class _SellScreenState extends State<SellScreen> {
     final checkout = Container(
       padding: const EdgeInsets.all(16),
       decoration: const BoxDecoration(
-          color: T.offWhite,
-          border: Border(top: BorderSide(color: T.line))),
+          color: T.walnut,
+          border: Border(top: BorderSide(color: T.cork))),
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         Wrap(spacing: 8, runSpacing: 8, children: [
           for (final m in [...widget.c.enabledMethods, Pay.credit])
             ChoiceChip(
               label: Text(Pay.label(m, widget.c.ar)),
               selected: methods.contains(m),
-              selectedColor: T.yellow,
+              selectedColor: T.bark,
               shape: const StadiumBorder(),
               onSelected: (sel) => setState(() {
                 if (sel) {
@@ -221,7 +223,7 @@ class _SellScreenState extends State<SellScreen> {
                   'Split payment — parts must add up to ${egp(total)} (entered ${egp(partsSum)})',
                   'دفع مقسم — الأجزاء لازم تكمل ${egp(total)} (المدخل ${egp(partsSum)})'),
               style: T.s(12.5, FontWeight.w700,
-                  partsSum == total ? T.mintDeep : T.pink)),
+                  partsSum == total ? T.cream : T.ember)),
           const SizedBox(height: 8),
           Wrap(spacing: 10, runSpacing: 10, children: [
             for (final m in methods)
@@ -252,10 +254,10 @@ class _SellScreenState extends State<SellScreen> {
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: T.ink,
+              backgroundColor: T.bark,
               minimumSize: const Size.fromHeight(60),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18))),
+                  borderRadius: BorderRadius.circular(12))),
           onPressed: cart.isEmpty ? null : _checkout,
           child: Text(
               cart.isEmpty
@@ -263,7 +265,7 @@ class _SellScreenState extends State<SellScreen> {
                   : widget.c.t(
                       'Charge ${egp(total)}  ·  ${cart.values.fold(0, (a, b) => a + b)} items',
                       'حصّل ${egp(total)}  ·  ${cart.values.fold(0, (a, b) => a + b)} منتج'),
-              style: T.s(17, FontWeight.w800, T.yellow)),
+              style: T.s(17, FontWeight.w500, T.cream)),
         ),
       ]),
     );
@@ -370,7 +372,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(c.t('Cancel', 'إلغاء'))),
             FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: T.ink),
+                style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(c.t('Save', 'حفظ'))),
           ],
@@ -405,18 +407,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
       Row(children: [
         Expanded(
-            child: Text(c.t('Inventory', 'المخزون'), style: T.s(22, FontWeight.w800, T.ink))),
+            child: Text(c.t('INVENTORY', 'المخزون'), style: T.s(22, FontWeight.w800, T.ink))),
         FilterChip(
           avatar: const Icon(Icons.lock_outline, size: 16),
           label: Text(c.t('Vault', 'الخزنة')),
           selected: showVault,
-          selectedColor: T.yellow,
+          selectedColor: T.bark,
           onSelected: (v) => setState(() => showVault = v),
         ),
         const SizedBox(width: 10),
         FilledButton.icon(
           style: FilledButton.styleFrom(
-              backgroundColor: T.ink, shape: const StadiumBorder()),
+              backgroundColor: T.bark, shape: const StadiumBorder()),
           onPressed: _addProduct,
           icon: const Icon(Icons.add, size: 18),
           label: Text(c.t('Product', 'منتج')),
@@ -427,15 +429,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-              color: T.ink, borderRadius: BorderRadius.circular(T.rCard)),
+              color: T.bark, borderRadius: BorderRadius.circular(T.rCard), border: Border.all(color: T.cork)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(c.t('Low-stock strip — order list', 'شريط قرب النفاد — قائمة الطلب'),
-                style: T.s(15, FontWeight.w800, T.yellow)),
+                style: T.s(15, FontWeight.w500, T.cream)),
             const SizedBox(height: 4),
             Text(
                 c.t('Fast movers warn at a quarter, slow movers at a half. '
                 'Pick quantities and a supplier (chosen at order time).', 'السريع ينبه عند الربع والبطيء عند النص. اختر الكميات والمورد (بيتختار وقت الطلب).'),
-                style: T.s(12.5, FontWeight.w500, const Color(0xFFC9CDD6))),
+                style: T.s(12.5, FontWeight.w500, T.driftwood)),
             const SizedBox(height: 12),
             for (final pr in low)
               Padding(
@@ -444,18 +446,18 @@ class _InventoryScreenState extends State<InventoryScreen> {
                   Expanded(
                     child: Text(
                         c.t('${pr.name} — ${pr.stock} left, shelf ${pr.shelf ?? '-'}', '${pr.name} — فاضل ${pr.stock}، رف ${pr.shelf ?? '-'}'),
-                        style: T.s(13.5, FontWeight.w700, Colors.white)),
+                        style: T.s(13.5, FontWeight.w700, T.cream)),
                   ),
                   IconButton(
-                      icon: const Icon(Icons.remove, color: Colors.white),
+                      icon: const Icon(Icons.remove, color: T.cream),
                       onPressed: () => setState(() {
                             final q = (orderQty[pr.id] ?? 20) - 5;
                             orderQty[pr.id] = q < 0 ? 0 : q;
                           })),
                   Text('${orderQty[pr.id] ?? 20}',
-                      style: T.s(14, FontWeight.w800, T.mint)),
+                      style: T.s(14, FontWeight.w500, T.cream)),
                   IconButton(
-                      icon: const Icon(Icons.add, color: Colors.white),
+                      icon: const Icon(Icons.add, color: T.cream),
                       onPressed: () => setState(() =>
                           orderQty[pr.id] = (orderQty[pr.id] ?? 20) + 5)),
                 ]),
@@ -477,8 +479,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
               const SizedBox(width: 12),
               FilledButton(
                 style: FilledButton.styleFrom(
-                    backgroundColor: T.yellow,
-                    foregroundColor: T.ink,
+                    backgroundColor: T.walnut,
+                    foregroundColor: T.cream,
+                    side: const BorderSide(color: T.cream),
                     minimumSize: const Size(150, 54),
                     shape: const StadiumBorder()),
                 onPressed: () => guard(context, () async {
@@ -499,8 +502,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
             const SizedBox(height: 10),
             OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                  foregroundColor: T.mint,
-                  side: const BorderSide(color: T.mint),
+                  foregroundColor: T.cream,
+                  side: const BorderSide(color: T.cream),
                   minimumSize: const Size.fromHeight(50),
                   shape: const StadiumBorder()),
               onPressed: () async {
@@ -533,8 +536,8 @@ class _InventoryScreenState extends State<InventoryScreen> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           decoration: BoxDecoration(
-              color: const Color(0xFFFFF3C4),
-              borderRadius: BorderRadius.circular(999)),
+              color: T.bark,
+              borderRadius: BorderRadius.circular(36), border: Border.all(color: T.cork)),
           child: Row(children: [
             const Icon(Icons.schedule, color: T.ink, size: 20),
             const SizedBox(width: 10),
@@ -552,9 +555,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
         const SizedBox(height: 14),
         for (final o in c.openOrders)
           Card(
-            color: Colors.white,
+            color: T.bark,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
+                borderRadius: BorderRadius.circular(12),
                 side: const BorderSide(color: T.line)),
             child: ListTile(
               leading: const Icon(Icons.local_shipping_outlined),
@@ -563,7 +566,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
               subtitle: Text(
                   c.t('${o['items']} items · ${egp(o['total'] as int)} · on its way', '${o['items']} منتج · ${egp(o['total'] as int)} · في الطريق')),
               trailing: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: T.ink),
+                style: FilledButton.styleFrom(backgroundColor: T.walnut, foregroundColor: T.cream, side: const BorderSide(color: T.cream)),
                 onPressed: () => guard(context, () async {
                   await c.store.receiveOrder(o['id'] as int);
                   await c.refresh();
@@ -584,15 +587,15 @@ class _InventoryScreenState extends State<InventoryScreen> {
         ),
       for (final pr in list)
         Card(
-          color: Colors.white,
+          color: T.bark,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               side: const BorderSide(color: T.line)),
           child: ListTile(
             leading: CircleAvatar(
               backgroundColor: pr.lowStock
-                  ? const Color(0xFFFCE7F1)
-                  : const Color(0xFFDFF7EE),
+                  ? T.bark
+                  : T.bark,
               child: Icon(
                   pr.vault ? Icons.lock_outline : Icons.inventory_2_outlined,
                   color: T.ink,
@@ -622,7 +625,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
                     pr.compareAtPrice == null
                         ? Icons.percent
                         : Icons.percent_outlined,
-                    color: pr.compareAtPrice == null ? T.greyText : T.pink),
+                    color: pr.compareAtPrice == null ? T.driftwood : T.ember),
                 onPressed: () => guard(context, () async {
                   await c.store.toggleFakeDiscount(pr.id);
                   await c.refresh();
@@ -658,7 +661,7 @@ class CreditScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context, false),
               child: Text(c.t('Cancel', 'إلغاء'))),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: T.ink),
+              style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
               onPressed: () => Navigator.pop(context, true),
               child: Text(c.t('Save', 'حفظ'))),
         ],
@@ -684,7 +687,7 @@ class CreditScreen extends StatelessWidget {
             style: T.s(19, FontWeight.w800, T.ink)),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           Text(c.t('Owes ${egp(cu.balance)}', 'عليه ${egp(cu.balance)}'),
-              style: T.s(14, FontWeight.w700, T.pink)),
+              style: T.s(14, FontWeight.w500, T.ember)),
           const SizedBox(height: 12),
           TextField(
               controller: amount,
@@ -698,7 +701,7 @@ class CreditScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context, false),
               child: Text(c.t('Cancel', 'إلغاء'))),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: T.ink),
+              style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
               onPressed: () => Navigator.pop(context, true),
               child: Text(c.t('Record payment', 'سجّل السداد'))),
         ],
@@ -719,20 +722,21 @@ class CreditScreen extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-            color: T.ink, borderRadius: BorderRadius.circular(T.rCard)),
+            color: T.bark, borderRadius: BorderRadius.circular(T.rCard), border: Border.all(color: T.cork)),
         child: Row(children: [
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.t('Credit outside', 'آجل بره'),
+              Text(c.t('CREDIT OUTSIDE', 'آجل بره'),
                   style: T.s(13, FontWeight.w700, T.greyText)),
               const SizedBox(height: 4),
-              Text(egp(total), style: T.s(30, FontWeight.w800, T.yellow)),
+              Text(egp(total), style: T.s(30, FontWeight.w500, T.cream)),
             ]),
           ),
           FilledButton.icon(
             style: FilledButton.styleFrom(
-                backgroundColor: T.yellow,
-                foregroundColor: T.ink,
+                backgroundColor: T.walnut,
+                foregroundColor: T.cream,
+                side: const BorderSide(color: T.cream),
                 shape: const StadiumBorder()),
             onPressed: () => _addCustomer(context),
             icon: const Icon(Icons.person_add_outlined, size: 18),
@@ -743,13 +747,13 @@ class CreditScreen extends StatelessWidget {
       const SizedBox(height: 14),
       for (final cu in c.customers)
         Card(
-          color: Colors.white,
+          color: T.bark,
           shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
+              borderRadius: BorderRadius.circular(12),
               side: const BorderSide(color: T.line)),
           child: ListTile(
             leading: CircleAvatar(
-                backgroundColor: const Color(0xFFFCE7F1),
+                backgroundColor: T.bark,
                 child: Text(cu.name.characters.first,
                     style: T.s(16, FontWeight.w800, T.ink))),
             title: Text(cu.name, style: T.s(15, FontWeight.w800, T.ink)),
@@ -757,7 +761,7 @@ class CreditScreen extends StatelessWidget {
             trailing: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(egp(cu.balance),
                   style: T.s(15, FontWeight.w800,
-                      cu.balance > 0 ? T.pink : T.mintDeep)),
+                      cu.balance > 0 ? T.ember : T.cream)),
               if (cu.balance > 0)
                 IconButton(
                   tooltip: c.t('Record payment', 'سجّل سداد'),
@@ -801,7 +805,7 @@ class ReportsScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context, false),
               child: Text(c.t('Cancel', 'إلغاء'))),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: T.ink),
+              style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
               onPressed: () => Navigator.pop(context, true),
               child: Text(c.t('Save', 'حفظ'))),
         ],
@@ -823,7 +827,7 @@ class ReportsScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: T.offWhite,
-        title: Text(c.t('Month goal', 'هدف الشهر'), style: T.s(19, FontWeight.w800, T.ink)),
+        title: Text(c.t('MONTH GOAL', 'هدف الشهر'), style: T.s(19, FontWeight.w800, T.ink)),
         content: TextField(
             controller: amount,
             keyboardType: TextInputType.number,
@@ -833,7 +837,7 @@ class ReportsScreen extends StatelessWidget {
               onPressed: () => Navigator.pop(context, false),
               child: Text(c.t('Cancel', 'إلغاء'))),
           FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: T.ink),
+              style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
               onPressed: () => Navigator.pop(context, true),
               child: Text(c.t('Save', 'حفظ'))),
         ],
@@ -876,7 +880,7 @@ class ReportsScreen extends StatelessWidget {
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(c.t('Cancel', 'إلغاء'))),
             FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: T.ink),
+                style: FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.cream),
                 onPressed: () => Navigator.pop(context, true),
                 child: Text(c.t('Confirm return', 'أكد المرتجع'))),
           ],
@@ -900,8 +904,8 @@ class ReportsScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
+                color: T.bark,
+                borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: T.line)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label, style: T.s(12, FontWeight.w700, T.greyText)),
@@ -914,41 +918,41 @@ class ReportsScreen extends StatelessWidget {
           ),
         );
     return ListView(padding: const EdgeInsets.fromLTRB(16, 4, 16, 20), children: [
-      Text(c.t('Reports', 'التقارير'), style: T.s(22, FontWeight.w800, T.ink)),
+      Text(c.t('REPORTS', 'التقارير'), style: T.s(22, FontWeight.w800, T.ink)),
       const SizedBox(height: 14),
       Row(children: [
         stat(c.t('Sales this month', 'مبيعات الشهر'), egp(d.monthSales), T.ink),
         const SizedBox(width: 12),
-        stat(c.t('Expenses', 'المصروفات'), egp(d.monthExpenses), T.pink),
+        stat(c.t('EXPENSES', 'المصروفات'), egp(d.monthExpenses), T.ember),
       ]),
       const SizedBox(height: 12),
       Row(children: [
-        stat(c.t('Credit outside', 'آجل بره'), egp(d.creditOutstanding), T.ink),
+        stat(c.t('CREDIT OUTSIDE', 'آجل بره'), egp(d.creditOutstanding), T.ink),
         const SizedBox(width: 12),
-        stat(c.t('Money in stock', 'فلوس في المخزون'), egp(tied), T.mintDeep),
+        stat(c.t('Money in stock', 'فلوس في المخزون'), egp(tied), T.cream),
       ]),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: T.ink, borderRadius: BorderRadius.circular(T.rCard)),
+            color: T.bark, borderRadius: BorderRadius.circular(T.rCard), border: Border.all(color: T.cork)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(c.t('Decision of the day', 'قرار النهاردة'),
-              style: T.s(13, FontWeight.w700, T.mint)),
+          Text(c.t('DECISION OF THE DAY', 'قرار النهاردة'),
+              style: T.s(13, FontWeight.w500, T.ember)),
           const SizedBox(height: 8),
           Text(c.ar ? d.decisionTitleAr : d.decisionTitle,
-              style: T.s(19, FontWeight.w800, Colors.white)),
+              style: T.s(19, FontWeight.w800, T.cream)),
           const SizedBox(height: 6),
           Text(c.ar ? d.decisionBodyAr : d.decisionBody,
-              style: T.s(13, FontWeight.w500, const Color(0xFFC9CDD6), h: 1.45)),
+              style: T.s(13, FontWeight.w500, T.driftwood, h: 1.45)),
         ]),
       ),
       const SizedBox(height: 14),
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
+            color: T.bark,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: T.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(c.t('This month by payment method', 'الشهر ده حسب وسيلة الدفع'),
@@ -962,10 +966,10 @@ class ReportsScreen extends StatelessWidget {
                     child: Text(Pay.label(m, c.ar),
                         style: T.s(13.5, FontWeight.w700, T.ink))),
                 Text(egp(d.monthByMethod[m] ?? 0),
-                    style: T.s(13.5, FontWeight.w800, T.mintDeep)),
+                    style: T.s(13.5, FontWeight.w500, T.cream)),
               ]),
             ),
-          const Divider(height: 22),
+          const Padding(padding: EdgeInsets.symmetric(vertical: 11), child: DashedDivider()),
           for (final m in Pay.paid)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -976,7 +980,7 @@ class ReportsScreen extends StatelessWidget {
                             'مصروفات — ${Pay.label(m, true)}'),
                         style: T.s(13.5, FontWeight.w600, T.greyText))),
                 Text(egp(d.monthByMethod['exp:$m'] ?? 0),
-                    style: T.s(13.5, FontWeight.w800, T.pink)),
+                    style: T.s(13.5, FontWeight.w500, T.ember)),
               ]),
             ),
         ]),
@@ -985,8 +989,8 @@ class ReportsScreen extends StatelessWidget {
       Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
+            color: T.bark,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: T.line)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(c.t('Returns — invoice, intact, within 14 days',
@@ -1016,7 +1020,7 @@ class ReportsScreen extends StatelessWidget {
       Wrap(spacing: 12, runSpacing: 12, children: [
         FilledButton.icon(
           style: FilledButton.styleFrom(
-              backgroundColor: T.ink, minimumSize: const Size(180, 54),
+              backgroundColor: T.bark, minimumSize: const Size(180, 54),
               shape: const StadiumBorder()),
           onPressed: () => _expense(context),
           icon: const Icon(Icons.remove_circle_outline),
@@ -1026,12 +1030,12 @@ class ReportsScreen extends StatelessWidget {
           style: OutlinedButton.styleFrom(minimumSize: const Size(180, 54)),
           onPressed: () => _goal(context),
           icon: const Icon(Icons.flag_outlined),
-          label: Text(c.t('Month goal', 'هدف الشهر')),
+          label: Text(c.t('MONTH GOAL', 'هدف الشهر')),
         ),
         if (c.demoData)
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-                foregroundColor: T.pink, minimumSize: const Size(220, 54)),
+                foregroundColor: T.ember, minimumSize: const Size(220, 54)),
             onPressed: () async {
               final sure = await showDialog<bool>(
                 context: context,
@@ -1047,7 +1051,7 @@ class ReportsScreen extends StatelessWidget {
                         child: Text(c.t('Keep', 'خلّيها'))),
                     FilledButton(
                         style:
-                            FilledButton.styleFrom(backgroundColor: T.pink),
+                            FilledButton.styleFrom(backgroundColor: T.bark, foregroundColor: T.ember),
                         onPressed: () => Navigator.pop(context, true),
                         child: Text(c.t('Clear all', 'امسح الكل'))),
                   ],
@@ -1082,8 +1086,8 @@ class SettingsScreen extends StatelessWidget {
   Widget _card(List<Widget> children) => Container(
         padding: const EdgeInsets.all(18),
         decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(30),
+            color: T.bark,
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(color: T.line)),
         child: Column(
             crossAxisAlignment: CrossAxisAlignment.start, children: children),
@@ -1098,12 +1102,12 @@ class SettingsScreen extends StatelessWidget {
       Row(children: [
         const LogoMark(size: 40),
         const SizedBox(width: 12),
-        Text(c.t('Settings', 'الإعدادات'),
+        Text(c.t('SETTINGS', 'الإعدادات'),
             style: T.s(22, FontWeight.w800, T.ink)),
       ]),
       const SizedBox(height: 14),
       _card([
-        Text(c.t('Language', 'اللغة'),
+        Text(c.t('LANGUAGE', 'اللغة'),
             style: T.s(15, FontWeight.w800, T.ink)),
         const SizedBox(height: 10),
         Row(children: [
@@ -1113,7 +1117,7 @@ class SettingsScreen extends StatelessWidget {
               child: ChoiceChip(
                 label: Text(label),
                 selected: c.ar == ar,
-                selectedColor: T.yellow,
+                selectedColor: T.bark,
                 shape: const StadiumBorder(),
                 onSelected: (_) => c.setArabic(ar),
               ),
@@ -1122,7 +1126,7 @@ class SettingsScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       _card([
-        Text(c.t('Store details', 'بيانات المحل'),
+        Text(c.t('STORE DETAILS', 'بيانات المحل'),
             style: T.s(15, FontWeight.w800, T.ink)),
         const SizedBox(height: 12),
         TextField(
@@ -1136,7 +1140,7 @@ class SettingsScreen extends StatelessWidget {
         const SizedBox(height: 12),
         FilledButton(
           style: FilledButton.styleFrom(
-              backgroundColor: T.ink,
+              backgroundColor: T.bark,
               minimumSize: const Size.fromHeight(52),
               shape: const StadiumBorder()),
           onPressed: () => guard(context, () async {
@@ -1149,7 +1153,7 @@ class SettingsScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       _card([
-        Text(c.t('Payment methods', 'وسائل الدفع'),
+        Text(c.t('PAYMENT METHODS', 'وسائل الدفع'),
             style: T.s(15, FontWeight.w800, T.ink)),
         const SizedBox(height: 6),
         Text(
@@ -1179,7 +1183,7 @@ class SettingsScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       _card([
-        Text(c.t('Nuqta logo', 'لوجو نُقطة'),
+        Text(c.t('NUQTA LOGO', 'لوجو نُقطة'),
             style: T.s(15, FontWeight.w800, T.ink)),
         const SizedBox(height: 6),
         Text(
@@ -1200,7 +1204,7 @@ class SettingsScreen extends StatelessWidget {
             ('new_year', 'New Year', 'رأس السنة'),
           ])
             InkWell(
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(12),
               onTap: () async {
                 await c.store.setLogoChoice(id);
                 await c.refresh();
@@ -1209,10 +1213,10 @@ class SettingsScreen extends StatelessWidget {
                 width: 76,
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                    color: c.logoChoice == id ? T.yellow : T.offWhite,
-                    borderRadius: BorderRadius.circular(24),
+                    color: c.logoChoice == id ? T.bark : Colors.transparent,
+                    borderRadius: BorderRadius.circular(12),
                     border: Border.all(
-                        color: c.logoChoice == id ? T.yellow : T.line)),
+                        color: c.logoChoice == id ? T.cream : T.cork)),
                 child: Column(children: [
                   LogoMark(
                       size: 40,
@@ -1229,7 +1233,7 @@ class SettingsScreen extends StatelessWidget {
       ]),
       const SizedBox(height: 12),
       _card([
-        Text(c.t('Backup', 'النسخ الاحتياطي'),
+        Text(c.t('BACKUP', 'النسخ الاحتياطي'),
             style: T.s(15, FontWeight.w800, T.ink)),
         const SizedBox(height: 6),
         Text(
@@ -1240,7 +1244,7 @@ class SettingsScreen extends StatelessWidget {
         Wrap(spacing: 10, runSpacing: 10, children: [
           FilledButton.icon(
             style: FilledButton.styleFrom(
-                backgroundColor: T.ink,
+                backgroundColor: T.bark,
                 minimumSize: const Size(190, 52),
                 shape: const StadiumBorder()),
             onPressed: () => guard(context, () async {
@@ -1283,7 +1287,7 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 10),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-                foregroundColor: T.pink,
+                foregroundColor: T.ember,
                 minimumSize: const Size.fromHeight(52),
                 shape: const StadiumBorder()),
             onPressed: () => guard(context, () async {
