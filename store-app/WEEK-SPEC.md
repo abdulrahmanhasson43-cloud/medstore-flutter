@@ -33,3 +33,17 @@ ink #161B28 text, off-white #FCF8F4 page. Cairo AR / Manrope EN.
 Empty week (all zero): pale ring + "no movement this week" text.
 Small segment (<7%): percent label moves just outside its arc.
 Rotation: drag spins, release keeps inertia and eases out; tap nudges.
+
+## Reference restyle (owner, 2026-12-27): "use this instead of the other"
+Reference: 18.6s ORYZO video + DESIGN.md/theme.css/variables.css.
+Taken (style only, no ORYZO content/mark): thick sculpted disc body with
+raised rim and recessed centre well, floating hover, warm directional
+light from upper right, warm walnut ground shadow that stretches with
+tilt, fine material grain, warm cream #ffedd7 highlights, walnut
+#100904 shadow, ember #dc5000 as one tiny centre dot (rare accent),
+pill radius 999. Motion from video timeline: top-down -> three-quarter
+tilt -> spin; here drag spins on axis, vertical drag tilts in real
+perspective (rotateX/rotateY), release = inertia + tilt springs back
+to resting -0.46 rad pose, idle float bob/breathe. Kept Nuqta identity:
+mint/yellow/pink segments, percents on segments, amount pills below,
+no background box, Arabic/English, real week data.
