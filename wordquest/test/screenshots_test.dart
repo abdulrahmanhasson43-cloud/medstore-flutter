@@ -39,6 +39,12 @@ Future<void> shot(WidgetTester t, Widget page, String name) async {
 }
 
 void main() {
+  // Screenshot capture is a local design tool, not a CI test: it can hang
+  // headless runners. Run it only when explicitly requested.
+  if (Platform.environment['WORDQUEST_SHOTS'] != '1') {
+    test('screenshots skipped in CI', () {});
+    return;
+  }
   for (final which in ['home','map','games','words','me','shell','session-quiz','session-dictation'])
   testWidgets('shot $which', (t) async {
     t.view.physicalSize = const Size(390, 844);
