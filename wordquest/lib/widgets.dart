@@ -150,7 +150,7 @@ class GameButton extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(label, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900)),
+                FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(label, maxLines: 1, style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w900))),
                 if (sub != null) Text(sub!, style: TextStyle(color: Colors.white.withValues(alpha: .85), fontSize: 13)),
               ])),
               const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 30),
