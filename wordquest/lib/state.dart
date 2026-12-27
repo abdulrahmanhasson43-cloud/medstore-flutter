@@ -11,7 +11,7 @@ class GameState extends ChangeNotifier {
   int points = 0, stars = 0, hearts = 5, gems = 0, combo = 0, bestCombo = 0;
   int correct = 0, wrong = 0, sessions = 0, dailyGoal = 30, todayDone = 0;
   String todayKey = '', theme = 'violet';
-  bool dark = true, sound = true, vibration = true, bigText = false, focusMode = false;
+  bool dark = false, sound = true, vibration = true, bigText = false, focusMode = false;
   Set<String> unknown = {}, badges = {}, inventory = {}, playedDays = {};
   Map<String, int> srsStage = {}; // word -> stage 0..5
   Map<String, String> srsDue = {}; // word -> yyyy-mm-dd
@@ -47,7 +47,7 @@ class GameState extends ChangeNotifier {
       gems = m['gems'] ?? 0; correct = m['correct'] ?? 0; wrong = m['wrong'] ?? 0;
       sessions = m['sessions'] ?? 0; dailyGoal = m['dailyGoal'] ?? 30;
       todayDone = m['todayDone'] ?? 0; todayKey = m['todayKey'] ?? '';
-      theme = m['theme'] ?? 'violet'; dark = m['dark'] ?? true;
+      theme = m['theme'] ?? 'violet'; dark = m['dark'] ?? false;
       sound = m['sound'] ?? true; vibration = m['vibration'] ?? true;
       bigText = m['bigText'] ?? false; focusMode = m['focusMode'] ?? false;
       unknown = {...(m['unknown'] as List? ?? [])};

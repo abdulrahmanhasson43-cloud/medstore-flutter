@@ -209,7 +209,7 @@ class _SessionScreenState extends State<SessionScreen> {
         const SizedBox(width: 10),
       ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
-        LinearProgressIndicator(value: (_i + 1) / _items.length, minHeight: 12, borderRadius: BorderRadius.circular(99)),
+        LinearProgressIndicator(value: (_i + 1) / _items.length, minHeight: 12, color: const Color(0xFF7C3AED), backgroundColor: kLine, borderRadius: BorderRadius.circular(99)),
         const SizedBox(height: 8),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
           Text('${_i + 1} / ${_items.length}', style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -339,7 +339,7 @@ class _SessionScreenState extends State<SessionScreen> {
         return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Container(
             padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(color: Theme.of(context).colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(24)),
+            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24), border: Border.all(color: kLine, width: 1.8)),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(q.stem, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800), textDirection: TextDirection.ltr),
               const SizedBox(height: 8),
@@ -378,16 +378,20 @@ class _SessionScreenState extends State<SessionScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Material(
-        color: bg ?? Theme.of(context).colorScheme.surfaceContainerHighest,
+        color: bg ?? Colors.white,
         borderRadius: BorderRadius.circular(20),
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: () => _answer(isCorrect, chosen: text),
-          child: Padding(
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+            decoration: BoxDecoration(color: bg ?? Colors.white, borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: bg ?? kLine, width: 2),
+                boxShadow: [BoxShadow(color: bg != null ? Color.lerp(bg, Colors.black, .3)! : kLine,
+                    offset: const Offset(0, 4))]),
             child: Row(children: [
               Icon(_lastOk != null && isCorrect ? Icons.check_circle : Icons.circle_outlined,
-                  color: bg != null ? Colors.white : null),
+                  color: bg != null ? Colors.white : kMuted),
               const SizedBox(width: 12),
               Expanded(child: Text(text, textDirection: ltr ? TextDirection.ltr : null,
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: bg != null ? Colors.white : null))),

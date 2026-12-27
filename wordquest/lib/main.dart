@@ -38,10 +38,17 @@ class _WordQuestAppState extends State<WordQuestApp> {
           return MaterialApp(
             title: 'WordQuest',
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(useMaterial3: true, fontFamily: 'Cairo',
-                colorScheme: ColorScheme.fromSeed(seedColor: colors.first, brightness: Brightness.light)),
-            darkTheme: ThemeData(useMaterial3: true, fontFamily: 'Cairo',
-                colorScheme: ColorScheme.fromSeed(seedColor: colors.first, brightness: Brightness.dark)),
+            theme: ThemeData(useMaterial3: true, fontFamily: 'Cairo', scaffoldBackgroundColor: kBg,
+                colorScheme: ColorScheme.fromSeed(seedColor: colors.first, brightness: Brightness.light),
+                appBarTheme: const AppBarTheme(backgroundColor: kBg, elevation: 0, foregroundColor: kInk,
+                    titleTextStyle: TextStyle(fontFamily: 'Cairo', fontSize: 22, fontWeight: FontWeight.w900, color: kInk)),
+                navigationBarTheme: NavigationBarThemeData(
+                    backgroundColor: Colors.white, indicatorColor: colors.first.withValues(alpha: .16),
+                    labelTextStyle: WidgetStateProperty.all(const TextStyle(fontFamily: 'Cairo', fontSize: 13, fontWeight: FontWeight.w800)))),
+            darkTheme: ThemeData(useMaterial3: true, fontFamily: 'Cairo', scaffoldBackgroundColor: const Color(0xFF16121F),
+                colorScheme: ColorScheme.fromSeed(seedColor: colors.first, brightness: Brightness.dark),
+                appBarTheme: const AppBarTheme(elevation: 0,
+                    titleTextStyle: TextStyle(fontFamily: 'Cairo', fontSize: 22, fontWeight: FontWeight.w900))),
             themeMode: state.dark ? ThemeMode.dark : ThemeMode.light,
             home: Directionality(textDirection: TextDirection.rtl,
                 child: ready ? Shell(data: data, state: state)
@@ -97,6 +104,7 @@ void openSession(BuildContext context, AppData data, GameState state, String tit
 List<WordItem> allImportantWords(AppData data) =>
     [for (var u = 1; u <= 6; u++) ...data.dailyPart(u, DateTime.now().day)];
 
+
 class HomePage extends StatelessWidget {
   final AppData data;
   final GameState state;
@@ -106,74 +114,118 @@ class HomePage extends StatelessWidget {
     final colors = palettes[state.theme]!;
     final todayWords = allImportantWords(data);
     final todayQs = [for (var u = 1; u <= 6; u++) ...data.playableOfUnit(u).take(4)];
-    return SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final card = dark ? const Color(0xFF221C33) : Colors.white;
+    return SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 10, 16, 24), children: [
+      // top bar: logo + name, then one clean stats row (game-app style)
       Row(children: [
-        Image.asset('assets/img/logo.png', width: 54, height: 54),
+        ClipRRect(borderRadius: BorderRadius.circular(14),
+            child: Image.asset('assets/img/logo.png', width: 46, height: 46)),
         const SizedBox(width: 10),
         const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('WordQuest', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900), textDirection: TextDirection.ltr),
-          Text('مغامرة الكلمات', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          Text('WordQuest', maxLines: 1, softWrap: false,
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.05),
+              textDirection: TextDirection.ltr),
+          Text('مغامرة الكلمات', maxLines: 1, softWrap: false,
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: kMuted, height: 1.1)),
         ])),
-        StatPill(icon: Icons.local_fire_department, value: '${state.streak}', color: Colors.orange),
-        const SizedBox(width: 6),
-        StatPill(icon: Icons.favorite, value: '${state.hearts}', color: Colors.redAccent),
-      ]),
-      const SizedBox(height: 14),
-      Stack(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(30),
-            child: Image.asset('assets/img/hero.png', height: 230, width: double.infinity, fit: BoxFit.cover)),
-        Positioned(bottom: 12, right: 12, left: 12,
-            child: Companion(state: state, mood: Mood.excited, size: 86, bubble: 'أهلًا يا عبدالرحمن! جزء النهاردة مستنيك')),
-      ]),
-      const SizedBox(height: 14),
-      Wrap(spacing: 8, runSpacing: 8, children: [
-        StatPill(icon: Icons.star, value: '${state.points} نقطة', color: Colors.amber),
-        StatPill(icon: Icons.diamond, value: '${state.gems}', color: Colors.cyan),
         StatPill(icon: Icons.military_tech, value: 'مستوى ${state.level}', color: colors.first),
-        StatPill(icon: Icons.schedule, value: 'مستحق ${state.dueWords.length}', color: Colors.deepOrange),
       ]),
       const SizedBox(height: 12),
-      LinearProgressIndicator(value: (state.todayDone / state.dailyGoal).clamp(0, 1), minHeight: 16, borderRadius: BorderRadius.circular(99)),
-      Text('هدف النهاردة: ${state.todayDone} / ${state.dailyGoal}', style: const TextStyle(fontWeight: FontWeight.w900)),
+      Row(children: [
+        Expanded(child: StatPill(icon: Icons.local_fire_department, value: '${state.streak}', color: const Color(0xFFF97316))),
+        const SizedBox(width: 8),
+        Expanded(child: StatPill(icon: Icons.favorite, value: '${state.hearts}', color: const Color(0xFFEF4444))),
+        const SizedBox(width: 8),
+        Expanded(child: StatPill(icon: Icons.diamond, value: '${state.gems}', color: const Color(0xFF06B6D4))),
+        const SizedBox(width: 8),
+        Expanded(child: StatPill(icon: Icons.star, value: '${state.points}', color: const Color(0xFFF59E0B))),
+      ]),
       const SizedBox(height: 14),
+      // hero: scene + ONE character + speech card, nothing overlapping text
+      ClipRRect(borderRadius: BorderRadius.circular(28),
+          child: Stack(children: [
+            Image.asset('assets/img/hero.png', height: 196, width: double.infinity, fit: BoxFit.cover),
+            PositionedDirectional(start: 14, bottom: 6,
+                child: Companion(state: state, mood: Mood.excited, size: 118)),
+            PositionedDirectional(end: 14, top: 16, width: 196,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18),
+                      boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 10, offset: Offset(0, 4))]),
+                  child: const Text('أهلًا يا عبدالرحمن!\nجزء النهاردة مستنيك',
+                      style: TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, color: kInk, height: 1.35)),
+                )),
+          ])),
+      const SizedBox(height: 14),
+      // daily goal card
+      Container(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        decoration: BoxDecoration(color: card, borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: kLine, width: 1.6)),
+        child: Column(children: [
+          Row(children: [
+            const Icon(Icons.flag, color: Color(0xFF22C55E), size: 24),
+            const SizedBox(width: 8),
+            const Expanded(child: Text('هدف النهاردة', maxLines: 1, softWrap: false,
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900))),
+            Text('${state.todayDone} / ${state.dailyGoal}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900, color: kMuted)),
+            const SizedBox(width: 10),
+            StatPill(icon: Icons.schedule, value: 'مستحق ${state.dueWords.length}', color: const Color(0xFFEA580C)),
+          ]),
+          const SizedBox(height: 10),
+          ClipRRect(borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                  value: (state.todayDone / state.dailyGoal).clamp(0, 1),
+                  minHeight: 14, backgroundColor: kLine, color: kGreen)),
+        ]),
+      ),
+      const SizedBox(height: 16),
       GameButton(icon: Icons.play_arrow_rounded, label: 'العب النهاردة', sub: 'كلمات وحل وتسميع مع بعض', color: colors.first,
           onTap: () => openSession(context, data, state, 'مغامرة النهاردة', 'today', words: todayWords, questions: todayQs)),
       const SizedBox(height: 12),
       Row(children: [
-        Expanded(child: GameButton(icon: Icons.edit_note, label: 'تسميع', color: colors[1],
+        Expanded(child: GameButton(icon: Icons.edit_note, label: 'تسميع', color: const Color(0xFFEC4899),
             onTap: () => openSession(context, data, state, 'تسميع', 'dictation', words: todayWords))),
         const SizedBox(width: 12),
-        Expanded(child: GameButton(icon: Icons.quiz, label: 'حل أسئلة', color: colors[2],
+        Expanded(child: GameButton(icon: Icons.quiz, label: 'حل أسئلة', color: const Color(0xFF0891B2),
             onTap: () => openSession(context, data, state, 'حل أسئلة', 'quiz', questions: todayQs))),
       ]),
       const SectionTitle('خريطة المغامرة', Icons.map),
-      ClipRRect(borderRadius: BorderRadius.circular(26),
-          child: Image.asset('assets/img/map.png', height: 170, width: double.infinity, fit: BoxFit.cover)),
-      const SizedBox(height: 12),
       for (var u = 1; u <= 6; u++)
-        Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: Material(
-          borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
+        Padding(padding: const EdgeInsets.only(bottom: 12), child: Material(
+          color: card, borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: () => openSession(context, data, state, 'وحدة $u', 'unit',
                 words: data.dailyPart(u, DateTime.now().day), questions: data.playableOfUnit(u)),
-            child: Stack(children: [
-              Image.asset('assets/img/unit$u.png', height: 104, width: double.infinity, fit: BoxFit.cover),
-              Container(height: 104, color: Colors.black.withValues(alpha: .28)),
-              Padding(padding: const EdgeInsets.all(16), child: Row(children: [
-                CircleAvatar(radius: 27, backgroundColor: Colors.white,
-                    child: Text('$u', style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Colors.black))),
+            child: Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: kLine, width: 1.6)),
+              padding: const EdgeInsets.all(10),
+              child: Row(children: [
+                ClipRRect(borderRadius: BorderRadius.circular(16),
+                    child: Image.asset('assets/img/unit$u.png', width: 92, height: 76, fit: BoxFit.cover)),
                 const SizedBox(width: 12),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('الوحدة $u — ${unitTitles[u]}', style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                  Text('${data.wordsOfUnit(u).length} كلمة • ${data.playableOfUnit(u).length} سؤال • ${data.partsCount(u)} جزء',
-                      style: const TextStyle(color: Colors.white)),
+                  Text('الوحدة $u', maxLines: 1, softWrap: false,
+                      style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900)),
+                  Text(unitTitles[u] ?? '', maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700, color: kMuted)),
+                  const SizedBox(height: 4),
+                  Text('${data.wordsOfUnit(u).length} كلمة • ${data.partsCount(u)} جزء',
+                      maxLines: 1, softWrap: false,
+                      style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: kMuted)),
                 ])),
-                const Icon(Icons.play_circle_fill, color: Colors.white, size: 40),
-              ])),
-            ]),
+                Container(width: 44, height: 44,
+                    decoration: BoxDecoration(color: colors.first, shape: BoxShape.circle,
+                        boxShadow: [BoxShadow(color: Color.lerp(colors.first, Colors.black, .35)!, offset: const Offset(0, 4))]),
+                    child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 28)),
+              ]),
+            ),
           ),
         )),
-      const SectionTitle('أهم كلمات الست وحدات مع بعض', Icons.auto_awesome),
+      const SectionTitle('أهم كلمات الست وحدات', Icons.auto_awesome),
       GameButton(icon: Icons.all_inclusive, label: 'كلمات مهمة من كل الوحدات', sub: 'الست وحدات في جلسة واحدة',
           color: const Color(0xFFDB2777),
           onTap: () => openSession(context, data, state, 'أهم الكلمات', 'today', words: todayWords, questions: todayQs)),
@@ -181,36 +233,55 @@ class HomePage extends StatelessWidget {
   }
 }
 
+
 class MapPage extends StatelessWidget {
   final AppData data;
   final GameState state;
   const MapPage({super.key, required this.data, required this.state});
   @override
-  Widget build(BuildContext context) => SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-        const Text('خريطة الرحلة', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
-        Companion(state: state, bubble: 'كل محطة جزء كلمات وحل وتسميع', size: 78),
-        const SizedBox(height: 10),
-        for (var u = 1; u <= 6; u++) ...[
-          SectionTitle('الوحدة $u — ${unitTitles[u]}', Icons.flag),
-          ClipRRect(borderRadius: BorderRadius.circular(22),
-              child: Image.asset('assets/img/unit$u.png', height: 120, width: double.infinity, fit: BoxFit.cover)),
-          const SizedBox(height: 10),
-          Wrap(spacing: 10, runSpacing: 10, children: [
-            for (var p = 0; p < min(data.partsCount(u), 24); p++)
+  Widget build(BuildContext context) {
+    final colors = palettes[state.theme]!;
+    return SafeArea(child: ListView(padding: const EdgeInsets.fromLTRB(16, 12, 16, 24), children: [
+      const Text('خريطة الرحلة', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
+      const SizedBox(height: 4),
+      const Text('كل محطة: كلمات وحل وتسميع مع بعض',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: kMuted)),
+      const SizedBox(height: 14),
+      ClipRRect(borderRadius: BorderRadius.circular(26),
+          child: Stack(children: [
+            Image.asset('assets/img/map.png', height: 168, width: double.infinity, fit: BoxFit.cover),
+            PositionedDirectional(start: 12, bottom: 4,
+                child: Companion(state: state, mood: Mood.happy, size: 104)),
+          ])),
+      for (var u = 1; u <= 6; u++) ...[
+        SectionTitle('الوحدة $u — ${unitTitles[u]}', Icons.flag),
+        // zigzag adventure path, like real game maps
+        for (var p = 0; p < min(data.partsCount(u), 12); p++)
+          Padding(
+            padding: EdgeInsetsDirectional.only(
+                start: [0.0, 64.0, 118.0, 64.0][p % 4], bottom: 6),
+            child: Row(children: [
               InkWell(
+                customBorder: const CircleBorder(),
                 onTap: () => openSession(context, data, state, 'وحدة $u جزء ${p + 1}', 'part',
                     words: data.dailyPart(u, p), questions: data.playableOfUnit(u)),
-                child: Container(width: 64, height: 64, alignment: Alignment.center,
-                    decoration: BoxDecoration(shape: BoxShape.circle, gradient: LinearGradient(colors: palettes[state.theme]!),
-                        boxShadow: const [BoxShadow(color: Colors.black38, offset: Offset(0, 4), blurRadius: 5)]),
-                    child: Text('${p + 1}', style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900))),
+                child: Container(width: 66, height: 66, alignment: Alignment.center,
+                    decoration: BoxDecoration(shape: BoxShape.circle, color: colors[p % 3],
+                        border: Border.all(color: Colors.white, width: 4),
+                        boxShadow: [BoxShadow(color: Color.lerp(colors[p % 3], Colors.black, .4)!, offset: const Offset(0, 5))]),
+                    child: Text('${p + 1}', style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900))),
               ),
-          ]),
-          const SizedBox(height: 8),
-          GameButton(icon: Icons.emoji_events, label: 'امتحان الوحدة $u', color: const Color(0xFFEA580C),
-              onTap: () => openSession(context, data, state, 'امتحان الوحدة $u', 'exam', questions: data.playableOfUnit(u))),
-        ],
-      ]));
+              const SizedBox(width: 12),
+              Text('جزء ${p + 1} — 12 كلمة', maxLines: 1, softWrap: false,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w900)),
+            ]),
+          ),
+        const SizedBox(height: 8),
+        GameButton(icon: Icons.emoji_events, label: 'امتحان الوحدة $u', color: const Color(0xFFEA580C),
+            onTap: () => openSession(context, data, state, 'امتحان الوحدة $u', 'exam', questions: data.playableOfUnit(u))),
+      ],
+    ]));
+  }
 }
 
 class GamesPage extends StatelessWidget {
@@ -247,23 +318,30 @@ class GamesPage extends StatelessWidget {
           () => push(EssayPage(data: data, state: state))),
     ];
     return SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('الألعاب', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+      const Text('الألعاب', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
       Companion(state: state, mood: Mood.excited, bubble: 'اختار لعبة ويلا نكسب!', size: 78),
       const SizedBox(height: 12),
       GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .92, children: [
+          mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: .86, children: [
         for (final g in games)
-          Material(borderRadius: BorderRadius.circular(26), clipBehavior: Clip.antiAlias,
-              child: InkWell(onTap: g.$5, child: Stack(fit: StackFit.expand, children: [
-                Image.asset('assets/img/${g.$2}.png', fit: BoxFit.cover),
-                Container(color: Colors.black.withValues(alpha: .3)),
-                Padding(padding: const EdgeInsets.all(14),
-                    child: Column(mainAxisAlignment: MainAxisAlignment.end, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      CircleAvatar(backgroundColor: g.$4, child: Icon(g.$3, color: Colors.white)),
-                      const SizedBox(height: 8),
-                      Text(g.$1, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-                    ])),
-              ]))),
+          Material(color: Colors.white, borderRadius: BorderRadius.circular(24), clipBehavior: Clip.antiAlias,
+              child: InkWell(onTap: g.$5, child: Container(
+                decoration: BoxDecoration(borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: kLine, width: 1.6)),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Expanded(child: Image.asset('assets/img/${g.$2}.png', fit: BoxFit.cover, alignment: const Alignment(-.55, 0))),
+                  Padding(padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                      child: Row(children: [
+                        Container(width: 38, height: 38,
+                            decoration: BoxDecoration(color: g.$4, shape: BoxShape.circle,
+                                boxShadow: [BoxShadow(color: Color.lerp(g.$4, Colors.black, .35)!, offset: const Offset(0, 3))]),
+                            child: Icon(g.$3, color: Colors.white, size: 21)),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(g.$1, maxLines: 2,
+                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900, height: 1.15))),
+                      ])),
+                ]),
+              ))),
       ]),
     ]));
   }
@@ -290,7 +368,7 @@ class _WordsPageState extends State<WordsPage> {
     final hard = data.words.where((w) => state.unknown.contains(w.word)).toList();
     final due = data.words.where((w) => state.dueWords.contains(w.word)).toList();
     return SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('كلماتي', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+      const Text('كلماتي', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
       Companion(state: state, bubble: 'كل كلمة ليها صورة تفتكرها بيها', size: 76),
       const SizedBox(height: 12),
       GameButton(icon: Icons.schedule, label: 'مراجعة مستحقة (${due.length})', color: const Color(0xFFEA580C),
@@ -353,10 +431,10 @@ class MePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final accuracy = (state.correct + state.wrong) == 0 ? 0 : (state.correct * 100 ~/ (state.correct + state.wrong));
     return SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
-      const Text('أنا والمغامرة', style: TextStyle(fontSize: 30, fontWeight: FontWeight.w900)),
+      const Text('أنا والمغامرة', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
       Companion(state: state, mood: Mood.proud, bubble: 'مستواك ${state.level} يا بطل', size: 90),
       const SizedBox(height: 12),
-      LinearProgressIndicator(value: state.levelProgress / 500, minHeight: 16, borderRadius: BorderRadius.circular(99)),
+      LinearProgressIndicator(value: state.levelProgress / 500, minHeight: 16, color: const Color(0xFF7C3AED), backgroundColor: kLine, borderRadius: BorderRadius.circular(99)),
       Text('المستوى ${state.level} — ${state.levelProgress} / 500 للمستوى اللي بعده',
           style: const TextStyle(fontWeight: FontWeight.w900)),
       const SizedBox(height: 12),

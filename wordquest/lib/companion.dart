@@ -51,13 +51,14 @@ class _CompanionState extends State<Companion> with SingleTickerProviderStateMix
             margin: const EdgeInsets.only(right: 8, bottom: 18),
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+              color: Colors.white,
+              border: Border.all(color: const Color(0xFFE3E7F2), width: 1.6),
               borderRadius: const BorderRadius.only(
                   topLeft: Radius.circular(18), topRight: Radius.circular(18),
                   bottomLeft: Radius.circular(18), bottomRight: Radius.circular(4)),
               boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 8, offset: Offset(0, 3))],
             ),
-            child: Text(widget.bubble!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            child: Text(widget.bubble!, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: Color(0xFF1E1B2E), height: 1.3)),
           ),
         ),
     ]);
@@ -70,14 +71,39 @@ class _FacePainter extends CustomPainter {
   _FacePainter(this.mood, this.t);
   @override
   void paint(Canvas c, Size s) {
-    final cx = s.width / 2, cy = s.height / 2, r = s.width * .42;
+    final cx = s.width / 2, cy = s.height * .44, r = s.width * .34;
+    // feet + legs
+    for (final dx in [-r * .42, r * .42]) {
+      c.drawRRect(RRect.fromRectAndRadius(
+          Rect.fromLTWH(cx + dx - r * .3, s.height * .9, r * .62, r * .26), const Radius.circular(10)),
+          Paint()..color = const Color(0xFF1E1B2E));
+      c.drawRect(Rect.fromLTWH(cx + dx - r * .18, s.height * .78, r * .36, s.height * .13),
+          Paint()..color = const Color(0xFF334155));
+    }
+    // arms (wave when excited)
+    final wave = mood == Mood.excited ? sin(t * pi * 4) * r * .18 : 0.0;
+    c.drawLine(Offset(cx - r * .72, cy + r * .95), Offset(cx - r * 1.22, cy + r * 1.42),
+        Paint()..color = const Color(0xFFFFBE78)..strokeWidth = r * .34..strokeCap = StrokeCap.round);
+    c.drawLine(Offset(cx + r * .72, cy + r * .95), Offset(cx + r * 1.24, cy + r * .42 + wave),
+        Paint()..color = const Color(0xFFFFBE78)..strokeWidth = r * .34..strokeCap = StrokeCap.round);
+    // body: violet hoodie with pocket + star badge
+    c.drawRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - r * .88, cy + r * .72, r * 1.76, s.height * .24), const Radius.circular(22)),
+        Paint()..shader = const LinearGradient(colors: [Color(0xFF8B5CF6), Color(0xFF6D28D9)],
+            begin: Alignment.topCenter, end: Alignment.bottomCenter)
+            .createShader(Rect.fromLTWH(cx - r, cy + r * .7, r * 2, s.height * .26)));
+    c.drawRRect(RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - r * .42, cy + r * 1.28, r * .84, r * .4), const Radius.circular(10)),
+        Paint()..color = const Color(0xFF5B21B6));
+    c.drawCircle(Offset(cx + r * .48, cy + r * 1.02), r * .2, Paint()..color = const Color(0xFFFFD640));
     c.drawCircle(Offset(cx, cy + r * .12), r, Paint()..color = Colors.black26);
     c.drawCircle(Offset(cx, cy), r, Paint()..shader = const RadialGradient(
         colors: [Color(0xFFFFD9A8), Color(0xFFFFBE78)], center: Alignment(-.4, -.4)).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: r)));
     // hair cap
     c.drawArc(Rect.fromCircle(center: Offset(cx, cy - r * .12), radius: r), pi, pi, true, Paint()..color = const Color(0xFF2D235A));
     // cap brim + star
-    c.drawOval(Rect.fromCenter(center: Offset(cx, cy - r * .72), width: r * 1.5, height: r * .42), Paint()..color = const Color(0xFF7C3AED));
+    c.drawOval(Rect.fromCenter(center: Offset(cx, cy - r * .82), width: r * 1.15, height: r * .3), Paint()..color = const Color(0xFF7C3AED));
+    c.drawCircle(Offset(cx, cy - r * .98), r * .14, Paint()..color = const Color(0xFFFFD640));
     // eyes (blink by t)
     final blink = (t > .92) ? .12 : 1.0;
     final eyeY = cy - r * .05;
@@ -105,10 +131,6 @@ class _FacePainter extends CustomPainter {
       default:
         c.drawArc(Rect.fromCircle(center: Offset(cx, cy + r * .22), radius: r * .36), .25, pi - .5, false, mouth);
     }
-    // body hint
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(cx - r * .55, cy + r * .82, r * 1.1, r * .5), const Radius.circular(18)),
-        Paint()..color = const Color(0xFF7C3AED));
-    c.drawCircle(Offset(cx, cy + r * 1.02), r * .16, Paint()..color = const Color(0xFFFFD640));
   }
   @override
   bool shouldRepaint(covariant _FacePainter old) => old.mood != mood || old.t != t;
