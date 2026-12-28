@@ -22,3 +22,15 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+gradle.buildFinished {
+    failure?.let { e ->
+        var cause: Throwable? = e
+        val parts = mutableListOf<String>()
+        while (cause != null && parts.size < 4) {
+            parts.add(cause.message ?: cause.javaClass.simpleName)
+            cause = cause.cause
+        }
+        println("::error title=WordQuestBuild::" + parts.joinToString(" <- ").replace("\n", " | ").take(900))
+    }
+}
