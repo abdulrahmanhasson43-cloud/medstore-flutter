@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:word_adventure/data.dart';
 import 'package:word_adventure/games.dart';
 import 'package:word_adventure/main.dart';
+import 'package:word_adventure/sections.dart';
 import 'package:word_adventure/state.dart';
 import 'package:word_adventure/widgets.dart';
 
@@ -45,7 +46,7 @@ void main() {
     test('screenshots skipped in CI', () {});
     return;
   }
-  for (final which in ['home','map','games','words','me','shell','session-quiz','session-dictation'])
+  for (final which in ['home','map','games','words','me','shell','session-quiz','session-dictation','search','sections'])
   testWidgets('shot $which', (t) async {
     t.view.physicalSize = const Size(390, 844);
     t.view.devicePixelRatio = 1;
@@ -79,7 +80,14 @@ void main() {
           questions: data.questions),
       'session-dictation': SessionScreen(data: data, state: state, title: 'تسميع', mode: 'dictation',
           words: data.words.take(6).toList()),
+      'search': SearchPage(data: data, state: state),
+      'sections': SectionPage(data: data, state: state, section: sectionDefs[1]),
     };
+    data.dictWords = const [WordItem('habit', 'عادة', 0, 'القاموس')];
+    data.pron = {'lesson': [{'title': 'يعني إيه مفعول؟', 'desc': 'نبدأ بالعربي'}],
+      'sections': [{'title': 'كلمات بتربط الجملة', 'entries': [
+        {'en': 'because', 'ar': 'علشان / لأن', 'note': 'بعدها جملة كاملة'},
+        {'en': 'although', 'ar': 'رغم إن', 'note': 'بعدها جملة كاملة'}]}]};
     await shot(t, pages[which]!, which);
   });
 }

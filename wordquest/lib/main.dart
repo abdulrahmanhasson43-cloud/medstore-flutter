@@ -5,6 +5,7 @@ import 'ai.dart';
 import 'companion.dart';
 import 'data.dart';
 import 'games.dart';
+import 'sections.dart';
 import 'state.dart';
 import 'widgets.dart';
 
@@ -78,7 +79,7 @@ class _ShellState extends State<Shell> {
       MePage(data: widget.data, state: widget.state),
     ];
     return Scaffold(
-      body: pages[tab],
+      body: IndexedStack(index: tab, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => tab = i),
@@ -192,6 +193,51 @@ class HomePage extends StatelessWidget {
         Expanded(child: GameButton(icon: Icons.quiz, label: 'حل أسئلة', color: const Color(0xFF0891B2),
             onTap: () => openSession(context, data, state, 'حل أسئلة', 'quiz', questions: todayQs))),
       ]),
+      const SizedBox(height: 12),
+      Material(color: Colors.white, borderRadius: BorderRadius.circular(99),
+        child: InkWell(borderRadius: BorderRadius.circular(99),
+          onTap: () => pushPage(context, SearchPage(data: data, state: state)),
+          child: Container(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+            decoration: BoxDecoration(borderRadius: BorderRadius.circular(99),
+                border: Border.all(color: kLine, width: 1.8)),
+            child: Row(children: [
+              const Icon(Icons.search, color: kMuted),
+              const SizedBox(width: 10),
+              Expanded(child: Text('بحث سريع في ${data.allWords.length} كلمة… دوس على أي كلمة تتسمّع',
+                  maxLines: 1, overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: kMuted))),
+            ])))),
+      const SizedBox(height: 12),
+      GameButton(icon: dailySection().icon, label: 'قسم النهاردة: ${dailySection().title}',
+          sub: '${dailySection().sub} • كل يوم قسم جديد تتدرب عليه',
+          color: dailySection().color,
+          onTap: () => openSection(context, data, state, dailySection())),
+      const SectionTitle('كل الأقسام مربوطة ببعض', Icons.hub),
+      GridView.count(crossAxisCount: 2, shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 10, crossAxisSpacing: 10, childAspectRatio: 2.35,
+          children: [
+            for (final sec in sectionDefs)
+              Material(color: card, borderRadius: BorderRadius.circular(20),
+                child: InkWell(borderRadius: BorderRadius.circular(20),
+                  onTap: () => openSection(context, data, state, sec),
+                  child: Container(padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: kLine, width: 1.6)),
+                    child: Row(children: [
+                      Container(width: 40, height: 40,
+                          decoration: BoxDecoration(color: sec.color, shape: BoxShape.circle),
+                          child: Icon(sec.icon, color: Colors.white, size: 22)),
+                      const SizedBox(width: 9),
+                      Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(sec.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 16.5, fontWeight: FontWeight.w900)),
+                        Text(sec.sub, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: kMuted)),
+                      ])),
+                    ])))),
+          ]),
       const SectionTitle('خريطة المغامرة', Icons.map),
       for (var u = 1; u <= 6; u++)
         Padding(padding: const EdgeInsets.only(bottom: 12), child: Material(
@@ -361,10 +407,9 @@ class _WordsPageState extends State<WordsPage> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data, state = widget.state;
-    var list = data.words.where((w) => unit == 0 || w.unit == unit).toList();
-    if (query.isNotEmpty) {
-      list = list.where((w) => w.word.toLowerCase().contains(query.toLowerCase()) || w.meaning.contains(query)).toList();
-    }
+    var list = query.trim().isEmpty
+        ? data.words.where((w) => unit == 0 || w.unit == unit).toList()
+        : data.search(query, limit: 80).where((w) => unit == 0 || w.unit == unit).toList();
     final hard = data.words.where((w) => state.unknown.contains(w.word)).toList();
     final due = data.words.where((w) => state.dueWords.contains(w.word)).toList();
     return SafeArea(child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -403,6 +448,8 @@ class _WordsPageState extends State<WordsPage> {
       const SizedBox(height: 12),
       for (final w in list.take(60))
         Card(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            child: InkWell(borderRadius: BorderRadius.circular(24),
+            onTap: () => showWordSheet(context, data, state, w),
             child: Padding(padding: const EdgeInsets.all(12), child: Row(children: [
               SizedBox(width: 110, child: WordImage(word: w, height: 84)),
               const SizedBox(width: 12),
@@ -412,13 +459,14 @@ class _WordsPageState extends State<WordsPage> {
                 Text('وحدة ${w.unit} • ${w.source}', style: const TextStyle(color: Colors.grey, fontSize: 12)),
               ])),
               Column(children: [
-                IconButton.filled(onPressed: () async {
+                IconButton.filled(onPressed: () => openWordSession(context, data, state,
+                    'تسميع: ${w.word}', 'one', [w]), icon: const Icon(Icons.edit_note)),
+                IconButton.filledTonal(onPressed: () async {
                   final asset = data.audioMap[w.word];
                   if (asset == null || !await state.playAsset(asset)) await state.speak(w.word);
                 }, icon: const Icon(Icons.volume_up)),
-                IconButton.filledTonal(onPressed: () => state.addUnknown(w.word), icon: const Icon(Icons.bookmark_add)),
               ]),
-            ]))),
+            ])))),
     ]));
   }
 }

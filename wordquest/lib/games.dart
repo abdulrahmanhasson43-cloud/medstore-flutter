@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'ai.dart';
 import 'companion.dart';
 import 'data.dart';
+import 'sections.dart' show showWordSheet;
 import 'state.dart';
 import 'widgets.dart';
 
@@ -72,6 +73,13 @@ class _SessionScreenState extends State<SessionScreen> {
     final qs = widget.questions.where((q) => q.playable).toList()..shuffle(_r);
     final items = <_Item>[];
     switch (widget.mode) {
+      case 'one': // master ONE word: learn -> meaning -> dictation -> write
+        for (final w in words.take(1)) {
+          items.add(_Item(ItemKind.learn, word: w));
+          items.add(_Item(ItemKind.meaningChoice, word: w));
+          items.add(_Item(ItemKind.dictation, word: w));
+          items.add(_Item(ItemKind.writeWord, word: w));
+        }
       case 'dictation':
         for (final w in words.take(12)) {
           items.add(_Item(_r.nextBool() ? ItemKind.dictation : ItemKind.writeWord, word: w));
@@ -419,6 +427,8 @@ class _SessionScreenState extends State<SessionScreen> {
           WordImage(word: it.word!, height: 130),
           const SizedBox(height: 8),
           Text('${it.word!.word} = ${it.word!.meaning}', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900)),
+          Text(widget.data.oneSentence(it.word!), textDirection: TextDirection.ltr,
+              textAlign: TextAlign.center, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           if (_typed.isNotEmpty) ...[
             const SizedBox(height: 8),
             LetterCorrection(typed: _typed, correct: it.word!.word),
@@ -439,6 +449,11 @@ class _SessionScreenState extends State<SessionScreen> {
               if (mounted) setState(() => _aiText = t);
             },
             icon: const Icon(Icons.psychology), label: const Text('اشرح لي يا صاحبي')),
+          if (it.question != null && widget.data.lookup(it.question!.answer) != null)
+            FilledButton.tonalIcon(
+              onPressed: () => showWordSheet(context, widget.data, widget.state,
+                  widget.data.lookup(it.question!.answer)!),
+              icon: const Icon(Icons.edit_note), label: const Text('سمّع كلمة الإجابة')),
           if (it.word != null)
             FilledButton.tonalIcon(
               onPressed: () { widget.state.addUnknown(it.word!.word); ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتحفظت للمراجعة'))); },

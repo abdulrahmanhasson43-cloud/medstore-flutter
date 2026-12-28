@@ -40,4 +40,13 @@ void main() {
     expect(field.autocorrect, isFalse);
     expect(field.enableSuggestions, isFalse);
   });
+  test('fast ranked search + one sentence', () {
+    final d = AppData();
+    d.words = const [WordItem('victim', 'ضحية', 1, 'المعاصر'), WordItem('victory', 'نصر', 1, 'المعاصر')];
+    d.dictWords = const [WordItem('habit', 'عادة', 0, 'القاموس')];
+    expect(d.search('victim').first.word, 'victim');
+    expect(d.search('ضح').first.word, 'victim');
+    expect(d.search('hab').first.word, 'habit');
+    expect(d.oneSentence(d.words.first), contains('victim'));
+  });
 }
