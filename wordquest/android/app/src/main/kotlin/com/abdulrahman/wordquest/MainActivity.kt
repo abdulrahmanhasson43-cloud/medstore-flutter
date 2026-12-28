@@ -38,7 +38,12 @@ class MainActivity : FlutterActivity(), TextToSpeech.OnInitListener {
             track.write(bytes, 0, bytes.size); track.play(); result.success(true)
           } catch (e: Exception) { result.success(false) } }
         "vibrate" -> { val v = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-          if (Build.VERSION.SDK_INT >= 26) v.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE)) else @Suppress("DEPRECATION") v.vibrate(60)
+          if (Build.VERSION.SDK_INT >= 26) {
+            v.vibrate(VibrationEffect.createOneShot(60, VibrationEffect.DEFAULT_AMPLITUDE))
+          } else {
+            @Suppress("DEPRECATION")
+            v.vibrate(60)
+          }
           result.success(true) }
         else -> result.notImplemented()
       }
