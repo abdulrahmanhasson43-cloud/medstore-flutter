@@ -27,7 +27,7 @@ gradle.buildFinished {
     failure?.let { e ->
         var cause: Throwable? = e
         val parts = mutableListOf<String>()
-        while (cause != null && parts.size < 4) {
+        while (cause != null && parts.size < 8) {
             parts.add(cause.message ?: cause.javaClass.simpleName)
             cause = cause.cause
         }
