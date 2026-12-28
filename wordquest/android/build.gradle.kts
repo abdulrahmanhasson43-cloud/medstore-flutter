@@ -34,3 +34,22 @@ gradle.buildFinished {
         println("::error title=WordQuestBuild::" + parts.joinToString(" <- ").replace("\n", " | ").take(900))
     }
 }
+
+subprojects {
+    tasks.configureEach {
+        if (name.startsWith("compileFlutterBuild")) {
+            doFirst {
+                val wrapper = File(rootProject.projectDir, "../tool/flutter-wrap.sh")
+                if (wrapper.exists()) {
+                    wrapper.setExecutable(true)
+                    try {
+                        val setter = javaClass.methods.firstOrNull { it.name == "setFlutterExecutable" }
+                        setter?.invoke(this, wrapper)
+                    } catch (e: Exception) {
+                        println("::warning title=WordQuestWrap::" + (e.message ?: "wrap failed"))
+                    }
+                }
+            }
+        }
+    }
+}
